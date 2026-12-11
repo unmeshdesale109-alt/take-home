@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take-home: salary after tax calculator for India and abroad</title>
+<meta name="description" content="Free take-home pay calculator for India, UAE, Singapore, Ireland, the Netherlands, Germany, the UK and the USA (2026 tax rules). Compare a move between cities with tax, rent and living costs side by side.">
+<meta property="og:title" content="Take-home: salary after tax, India and abroad">
+<meta property="og:description" content="See your in-hand salary under 2026 tax rules, and compare what you'd save if you moved to Dubai, Singapore, Europe, the UK or the US.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='18' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3E%25%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1013);--card:light-dark(#fff,#181b20);--ink:light-dark(#16181d,#eef0f3);--mute:light-dark(#6b7079,#9aa0aa);--line:light-dark(#e8eaee,#262a31);--field:light-dark(#f1f2f5,#22262d);--brand:light-dark(#0f766e,#3fc1b0);--tax:#f0a23b;--pf:light-dark(#9fd8cf,#2d6f66);--live:light-dark(#c9d1d9,#3a414b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:clamp(18px,3vw,28px);margin-bottom:16px}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin:0 0 6px;font-weight:800}
+h2{font-size:20px;margin:0 0 16px;font-weight:700}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;height:64px;gap:10px;font-weight:800;font-size:20px}
+header b{width:26px;height:26px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;font-size:15px}
+.top{background:var(--card);padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px);margin-bottom:24px}
+.sub{color:var(--mute);margin:0 0 6px;font-weight:500}
+.fresh{margin:0 0 22px;font-size:13px;color:var(--brand);font-weight:600}
+.hint{font-size:12px;color:var(--mute);min-height:16px}
+.form{display:grid;grid-template-columns:1.2fr 1.3fr 1fr 1fr;gap:12px}
+@media(max-width:760px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form>.pill:nth-child(-n+2){grid-column:1/-1}}
+.pill{background:var(--field);border-radius:14px;padding:8px 16px 6px;display:flex;flex-direction:column}
+.pill span{font-size:12px;color:var(--brand);font-weight:600}
+.pill input,.pill select{border:0;background:transparent;height:30px;padding:0;font-weight:600;outline:none;width:100%}
+.pill:focus-within{box-shadow:0 0 0 2px var(--brand)}
+.morebtn{margin-top:14px;background:none;border:0;color:var(--brand);font-weight:600;cursor:pointer;min-height:44px;padding:0}
+#more{display:none;margin-top:6px}
+#more.open{display:block}
+.grp{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grp.on{display:grid}
+@media(max-width:760px){.grp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.grp p{grid-column:1/-1;margin:8px 0 0;font-size:13px;color:var(--mute)}
+</style>
+<header><div class="wrap"><b>%</b>Take-home</div></header>
+<section class="top">
+  <div class="wrap">
+    <h1 id="title">Income tax calculator for a ₹18,00,000 salary in India</h1>
+    <p class="sub" id="sub">Find out how much of your salary you take home</p>
+    <p class="fresh">Tax rules checked December 2026 · Living costs from Numbeo, December 2026</p>
+    <div class="mode" role="group" aria-label="Mode"><button type="button" id="mCalc" aria-pressed="true">Salary after tax</button><button type="button" id="mCmp" aria-pressed="false">Compare a move</button></div>
+    <div id="calcInputs">
+    <div class="form">
+      <label class="pill"><span>Where do you work?</span><select id="country"></select></label>
+      <label class="pill"><span id="amtLbl">Your salary</span><input id="amt" inputmode="text" autocomplete="off" value="18,00,000" placeholder="e.g. 18L or 1.2cr"><small class="hint" id="amtHint"></small></label>
+      <label class="pill"><span>Per</span><select id="per"><option value="y">Year</option><option value="m">Month</option></select></label>
+      <label class="pill" id="usPill"><span>US state</span><select id="usState"><option value="0">No state income tax (Texas, Florida, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
+    </div>
+    <button class="morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">More options</button>
+    <div id="more">
+      <div class="grp" data-c="in">
+      <label class="pill"><span>Salary is</span><select id="ctc"><option value="1">CTC</option><option value="0">Gross salary</option></select></label>
+      <label class="pill"><span>Basic, % of salary</span><input id="bp" inputmode="numeric" value="50"></label>
+      <label class="pill"><span>EPF</span><select id="pf"><option value="cap">₹1,800 a month</option><option value="full">12% of basic</option><option value="none">None</option></select></label>
+      <label class="pill"><span>Professional tax a year</span><input id="pt" inputmode="numeric" value="2,500"></label>
+      <label class="pill"><span>Age</span><select id="age"><option value="0">Below 60</option><option value="60">60 to 79</option><option value="80">80+</option></select></label>
+      <p>Old regime deductions, ignored in the new regime</p>
+      <label class="pill"><span>80C (EPF added)</span><input id="c80" inputmode="numeric" value="0"></label>
+      <label class="pill"><span>HRA exemption</span><input id="hra" inputmode="numeric" value="0"></label>
+      <label class="pill"><span>80D health cover</span><input id="d80" inputmode="numeric" value="0"></label>
+      <label class="pill"><span>Home loan interest</span><input id="home" inputmode="numeric" value="0"></label>
+      <label class="pill"><span>NPS 80CCD(1B)</span><input id="nps" inputmode="numeric" value="0"></label>
+      </div>
+      <div class="grp" data-c="sg">
+      <label class="pill"><span>You are</span><select id="o_res"><option value="ep">Foreigner (Employment Pass)</option><option value="cpf">Citizen or PR (pays CPF)</option></select></label>
+      </div>
+      <div class="grp" data-c="nl">
+      <label class="pill"><span>30% expat ruling</span><select id="o_ruling"><option value="0">No</option><option value="1">Yes, I qualify</option></select></label>
+      <p>The ruling makes 30% of your salary tax free for up to five years, if 70% of your salary is at least €48,013 (2026).</p>
+      </div>
+      <div class="grp" data-c="de">
+      <label class="pill"><span>Church tax</span><select id="o_church"><option value="0">No</option><option value="1">Yes (9%)</option></select></label>
+      <label class="pill"><span>Children</span><select id="o_kids"><option value="0">None</option><option value="1">Yes</option></select></label>
+      </div>
+
+    </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:28px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 0;min-height:44px;color:var(--mute);font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;flex:none}
+.tabs button[aria-pressed=true]{color:var(--brand);border-color:var(--brand)}
+.lbl{font-size:14px;font-weight:700;margin:0 0 8px}
+.res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}}
+.res h2{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-variant-numeric:tabular-nums}
+.rows div span:first-child{color:var(--mute)}
+.rows .b span{color:var(--ink)!important;font-weight:700}
+.rows .net{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-size:18px}
+.rows .net span:last-child{color:var(--brand)}
+.rows .sm{font-size:14px}
+.rows hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.donut{display:grid;place-items:center;gap:14px}
+.donut svg{width:min(220px,70vw);height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tip button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
+.math{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.math summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--brand)}
+.math .rows div{font-size:14px;padding:5px 0}
+.mnote{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.mnote a{color:var(--brand)}
+.tip{margin:18px 0 0;padding:12px 14px;background:var(--field);border-radius:10px;font-size:14px}
+</style>
+<main class="wrap">
+<style>
+.mode{display:inline-flex;background:var(--field);border-radius:12px;padding:4px;margin:0 0 18px;gap:4px;flex-wrap:wrap}
+.mode button{border:0;background:none;border-radius:9px;min-height:40px;padding:0 16px;font-weight:700;cursor:pointer;color:var(--mute)}
+.mode button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.swaprow{display:flex;justify-content:flex-end;margin:-6px 0 10px}
+.swaprow button{border:0;background:var(--card);border-radius:999px;min-height:40px;padding:0 16px;font-weight:700;color:var(--brand);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.resetbtn{grid-column:1/-1;border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;min-height:36px;text-align:left;padding:0;font-size:14px}
+.ch span{font-size:14px;color:var(--mute)}
+.side .pill[hidden]{display:none}
+.sides{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.sides{grid-template-columns:minmax(0,1fr)}}
+.side h2{margin-bottom:12px}
+.side .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.side .full{margin-bottom:16px}
+.costs[hidden]{display:none}
+.costs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.costs .pill:nth-child(5){grid-column:1/-1}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.ch b{font-size:14px}
+.ch button{border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;min-height:36px;font-size:14px;padding:0}
+.edited{box-shadow:inset 3px 0 0 var(--tax)}
+.verdict{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.verdict h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 6px;max-width:34ch}
+.verdict p{margin:0;color:var(--mute)}
+.verdict .pill{min-width:150px}
+.sbars{margin:22px 0 8px;display:grid;gap:12px}
+.sbar{display:grid;grid-template-columns:minmax(4.5em,8.5em) minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+.sbar .t{height:34px;background:var(--field);border-radius:8px;overflow:hidden;display:flex}
+.sbar .t i{display:block;height:100%}
+.sbar .t span{align-self:center;padding:0 10px;font-weight:700;white-space:nowrap;font-size:14px}
+.legend2{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:10px}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.ctab{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.ctab th,.ctab td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+.ctab th:first-child,.ctab td:first-child{text-align:left;padding-left:0}
+.ctab th{font-size:13px;color:var(--mute);font-weight:600}
+.ctab tr.key td{font-weight:800;font-size:17px;border-bottom:0}
+.ctab td.up{color:var(--brand)}.ctab td.dn{color:#d1453b}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+@media(max-width:600px){.ctab{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:500;font-size:13px}}
+</style>
+  <section id="cmpView" hidden>
+    <div class="swaprow"><button type="button" id="swap">⇄ Swap the two cities</button></div>
+    <div class="sides" id="sides"></div>
+    <div class="card">
+      <div class="verdict">
+        <div><h2 id="cmpTitle"></h2><p id="cmpSub"></p></div>
+        <label class="pill"><span>Show amounts in</span><select id="cmpCur"></select></label>
+      </div>
+      <div class="sbars" id="sbars"></div>
+      <div class="legend2"><span><i style="background:var(--tax)"></i>Tax</span><span><i style="background:var(--live)"></i>Living costs</span><span><i style="background:var(--brand)"></i>Cash saved</span><span id="retLeg"><i style="background:var(--pf)"></i>PF or CPF</span></div>
+      <table class="ctab stack" id="ctab"></table>
+      <p class="note" id="cmpNote"></p>
+    </div>
+  </section>
+
+  <div id="calcView">
+  <p class="lbl">Show amounts</p>
+  <div class="card" style="padding-block:6px 0"><div class="tabs" id="tabs" role="group" aria-label="Show amounts per"></div></div>
+
+  <div class="card">
+    <div class="res">
+      <div>
+        <h2 id="resTitle">Take-home on a ₹18,00,000 salary</h2>
+        <div class="rows" id="rows"></div>
+      </div>
+      <div class="donut">
+        <svg viewBox="0 0 200 200" id="donut" role="img" aria-label="Share of salary: net pay, tax, PF and other"></svg>
+        <div class="leg" id="leg"></div>
+      </div>
+    </div>
+    <p class="tip" id="tip"></p>
+    <details class="math"><summary>How we calculated this</summary><p class="mnote">Per year, before splitting into months.</p><div class="rows" id="mathRows"></div><p class="mnote" id="mathSrc"></p></details>
+  </div>
+
+<style>
+.berg{border-radius:14px;overflow:hidden;background:#06213a;color:#fff;margin-bottom:16px}
+.bergpic{position:relative}
+.berg h2{position:absolute;left:clamp(18px,3vw,28px);top:clamp(14px,2.4vw,24px);color:#0b1b2b;font-size:clamp(20px,2.6vw,28px);margin:0}
+.bergpic svg{display:block;width:100%;height:auto}
+.bstats{padding:0 clamp(18px,3vw,28px) clamp(20px,3vw,28px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:600px){.bstats{grid-template-columns:minmax(0,1fr)}}
+.bstats h3{margin:0;font-size:17px}
+.bstats .num{font-size:clamp(32px,4.4vw,46px);font-weight:800;line-height:1.1;margin:4px 0 8px}
+.bstats p{margin:0;color:#c9dbea;font-size:14px}
+.bstats strong{color:#fff}
+</style>
+  <section class="berg">
+    <div class="bergpic"><h2>The Taxberg</h2><svg id="bergSvg" viewBox="0 0 1000 760" role="img" aria-label="Iceberg showing net pay above water and tax, PF and gratuity below"></svg></div>
+    <div class="bstats">
+      <div><h3 id="bHidT">Never reaches your bank</h3><div class="num" id="bHid"></div><p id="bHidP"></p></div>
+      <div><h3 id="bSeeT">Share of your pay you see</h3><div class="num" id="bSee"></div><p id="bSeeP"></p></div>
+    </div>
+  </section>
+
+<style>
+.faq details{border-bottom:1px solid var(--line)}
+.faq details:last-child{border:0}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--brand);font-weight:700}
+.faq details[open] summary::after{content:"−"}
+.faq p{margin:0 0 14px;color:var(--mute)}
+.faq strong{color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links button{border:0;background:var(--field);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
+.links button:hover{color:var(--brand)}
+footer{color:var(--mute);font-size:13px;padding:8px 0 40px}
+footer p{margin:0 0 6px}
+</style>
+  <div class="card faq">
+    <h2>Frequently asked questions</h2>
+    <div id="faq"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="linksTitle">Tax by income</h2>
+    <div class="links" id="links"></div>
+  </div>
+
+  </div>
+  <footer><p id="foot"></p><p>A rough estimate for a single employee with no other income, not tax advice.</p></footer>
+</main>
+
+<style>
+#askBtn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20;border:0;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;min-height:52px;padding:0 20px 0 16px;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#askBtn[hidden]{display:none}
+#askBtn svg{width:22px;height:22px}
+#chat{position:fixed;right:16px;bottom:16px;z-index:21;width:min(420px,calc(100vw - 32px));height:min(640px,calc(100vh - 32px));background:var(--card);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+#chat[hidden]{display:none}
+@media(max-width:600px){#chat{right:0;bottom:0;width:100vw;height:calc(100% - 40px);border-radius:18px 18px 0 0}}
+.chHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chHead b{font-size:16px}
+.chHead small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.chHead button{border:0;background:var(--field);border-radius:999px;width:40px;height:40px;cursor:pointer;font-size:20px;line-height:1}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.msg p{margin:0 0 6px}.msg p:last-child{margin:0}
+.msg ul{margin:4px 0 6px;padding-left:18px}
+.msg.u{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--field);border-bottom-left-radius:4px}
+.msg.err{background:#fde8e6;color:#8a1c12}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+.sugg button{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.sugg button:hover{border-color:var(--brand);color:var(--brand)}
+#chatForm{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--line)}
+#chatIn{flex:1;border:0;background:var(--field);border-radius:12px;padding:0 14px;min-height:46px;outline:none}
+#chatIn:focus{box-shadow:0 0 0 2px var(--brand)}
+#chatForm button{border:0;background:var(--brand);color:#fff;border-radius:12px;min-width:64px;font-weight:700;cursor:pointer}
+#chatForm button:disabled{opacity:.5}
+.chNote{font-size:11px;color:var(--mute);text-align:center;padding:0 16px 10px}
+</style>
+<button id="askBtn" type="button" hidden aria-controls="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask AI</button>
+<section id="chat" hidden aria-label="AI helper">
+  <div class="chHead"><div><b>Ask about your numbers</b><small>Sees what's on this page · can run new calculations</small></div><button type="button" id="chatX" aria-label="Close">×</button></div>
+  <div id="msgs" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <p class="chNote">AI answers can be wrong. Check big decisions with a tax adviser.</p>
+  <form id="chatForm"><input id="chatIn" autocomplete="off" placeholder="Ask anything about tax or moving"><button type="submit" id="chatSend">Send</button></form>
+</section>
+<script>
+{
+const $ = id => document.getElementById(id);
+const L = 1e5;
+const S = {c:'in', amts:{}, amt:1800000, mon:false, ctc:true, regPick:'auto', per:'m', bp:50, pt:2500, pf:'cap', age:0, c80:0, hra:0, d80:0, home:0, nps:0, o:{res:'ep', church:0, kids:0, state:0}};
+try { const saved = JSON.parse(localStorage.getItem('india-tax-v1') || '{}'); Object.assign(S, saved, {o: Object.assign(S.o, saved.o || {})}); } catch(e) {}
+
+const PER = [['m','Month',12],['y','Year',1]];
+const NEW = [[4*L,0],[8*L,.05],[12*L,.10],[16*L,.15],[20*L,.20],[24*L,.25],[Infinity,.30]];
+const oldSlabs = age => { const e = age>=80?5*L:age>=60?3*L:2.5*L; return age>=80?[[e,0],[10*L,.2],[Infinity,.3]]:[[e,0],[5*L,.05],[10*L,.2],[Infinity,.3]]; };
+
+const num = v => {
+  const t = String(v).toLowerCase().replace(/aed|s\$|[,₹$€£\s]/g, '');
+  const mt = t.match(/^(\d*\.?\d+)(k|lakhs?|lacs?|lac|l|crores?|cr|mn|m)?/);
+  if (!mt) return 0;
+  const u = mt[2] || '', mult = u==='k' ? 1e3 : u[0]==='l' ? 1e5 : u[0]==='c' ? 1e7 : u[0]==='m' ? 1e6 : 1;
+  return parseFloat(mt[1]) * mult;
+};
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const pct = n => (n*100).toFixed(1) + '%';
+const words = n => n>=1e7 ? '₹' + (n/1e7).toFixed(2).replace(/\.?0+$/,'') + ' crore' : n>=L ? '₹' + (n/L).toFixed(2).replace(/\.?0+$/,'') + ' lakh' : inr(n);
+
+function slabTax(ti, slabs){
+  let tax=0, prev=0, parts=[];
+  for (const [top,r] of slabs){
+    const amt = Math.max(0, Math.min(ti,top)-prev);
+    parts.push({from:prev, to:top, r, amt, tax:amt*r});
+    tax += amt*r; prev = top;
+  }
+  return {tax, parts};
+}
+
+function calc(reg, extra){
+  extra = extra || 0;
+  const annual = S.mon ? S.amt*12 : S.amt;
+  const basic = annual * Math.min(Math.max(S.bp,0),100)/100;
+  const pfOf = b => S.pf==='full' ? .12*b : S.pf==='cap' ? Math.min(.12*b, 21600) : 0;
+  const erPF = S.ctc ? pfOf(basic) : 0;
+  const grat = S.ctc ? .0481*basic : 0;
+  const gross = annual - erPF - grat + extra;
+  const eePF = pfOf(basic);
+  const pt = S.pt;
+  const slabs = reg==='new' ? NEW : oldSlabs(S.age);
+  let sd, ded = [];
+  if (reg==='new'){ sd = 75000; }
+  else {
+    sd = 50000;
+    ded = [
+      ['Professional tax', pt],
+      ['HRA exemption', Math.min(S.hra, gross)],
+      ['80C incl. your EPF', Math.min(150000, eePF + S.c80)],
+      ['80D health insurance', Math.min(S.d80, 100000)],
+      ['Home loan interest', Math.min(S.home, 200000)],
+      ['NPS 80CCD(1B)', Math.min(S.nps, 50000)]
+    ].filter(d => d[1] > 0);
+  }
+  const dedSum = ded.reduce((a,d)=>a+d[1],0);
+  const ti = Math.max(0, gross - Math.min(sd, gross) - dedSum);
+  const base = t => slabTax(t, slabs).tax;
+  const {tax:raw, parts} = slabTax(ti, slabs);
+  let tax = raw, rebate = 0;
+  const rLim = reg==='new' ? 12*L : 5*L, rMax = reg==='new' ? 60000 : 12500;
+  if (ti <= rLim) { rebate = Math.min(tax, rMax); tax -= rebate; }
+  else if (reg==='new' && tax > ti - rLim) { rebate = tax - (ti - rLim); tax = ti - rLim; }
+  const SUR = [[50*L,.10],[100*L,.15],[200*L,.25],[500*L, reg==='new'?.25:.37]];
+  let sr = 0, T = 0, prevR = 0;
+  for (const [t,r] of SUR){ if (ti > t){ prevR = sr; sr = r; T = t; } }
+  let sur = tax*sr;
+  if (sr > prevR){ const cap = base(T)*(1+prevR) + (ti - T); if (tax + sur > cap) sur = Math.max(0, cap - tax); }
+  const cess = (tax + sur) * .04;
+  const it = tax + sur + cess;
+  const net = gross - it - eePF - pt;
+  return {annual, basic, erPF, grat, gross, eePF, pt, sd:Math.min(sd,gross), ded, ti, raw, rebate, tax, sur, cess, it, net, parts, sr};
+}
+
+
+
+const band = (x, slabs) => slabTax(Math.max(0, x), slabs).tax;
+const sum = rows => rows.reduce((a, r) => a + r[1], 0);
+
+const lines = (x, slabs) => slabTax(Math.max(0, x), slabs).parts.filter(p => p.amt > 0 && p.r > 0).map(p => [`${+(p.r*100).toFixed(2)}% on ${money(p.amt)}`, p.tax]);
+const SG = [[20000,0],[30000,.02],[40000,.035],[80000,.07],[120000,.115],[160000,.15],[200000,.18],[240000,.19],[280000,.195],[320000,.2],[500000,.22],[1e6,.23],[Infinity,.24]];
+const USB = [[12400,.1],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]];
+
+// Each country returns employee deductions (rows), employer costs (er), retirement savings (ret), the working (steps) and its official source (src)
+const C = {
+  in: {name:'India', sym:'₹', loc:'en-IN', year:'FY 2026-27', def:1800000, step:10000, bonus:100000,
+    src:['Income Tax Department of India', 'https://www.incometax.gov.in/iec/foportal/'],
+    pre:[5,8,10,12.75,15,20,25,30,40,50,75,100].map(v => v*L)},
+  ae: {name:'UAE (Dubai)', sym:'AED ', loc:'en-US', year:'2026', def:300000, step:1000, bonus:10000,
+    src:['PwC Worldwide Tax Summaries: UAE', 'https://taxsummaries.pwc.com/united-arab-emirates/individual/taxes-on-personal-income'],
+    pre:[96000,120000,180000,240000,300000,420000,600000,900000],
+    note:'No personal income tax in the UAE, and expatriates pay no social security. Only UAE and GCC nationals contribute to the pension scheme.',
+    calc: a => ({rows:[['Income tax', 0], ['Social security (expats)', 0]], er:[], steps:[['Salary', a], ['Income tax: none in the UAE', 0], ['Social security: none for expatriates', 0]]})},
+  sg: {name:'Singapore', sym:'S$', loc:'en-SG', year:'2026', def:120000, step:1000, bonus:10000,
+    src:['IRAS: individual income tax rates', 'https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates'],
+    pre:[48000,60000,80000,100000,120000,150000,200000,300000,500000],
+    note:'Resident tax rates, with the S$1,000 earned income relief and no one-off rebate. Foreigners on an Employment Pass pay no CPF; citizens and PRs pay 20% CPF on up to S$8,000 a month.',
+    calc: (a, o) => {
+      const cpf = o.res==='cpf' ? .2*Math.min(a, 96000) : 0, ercpf = o.res==='cpf' ? .17*Math.min(a, 96000) : 0;
+      const ch = Math.max(0, a - 1000 - cpf), tax = band(ch, SG);
+      const rows = [['Income tax', tax]]; if (cpf) rows.push(['CPF (your share)', cpf]);
+      const steps = [['Salary', a], ['Earned income relief', -1000]];
+      if (cpf) steps.push(['CPF relief', -cpf]);
+      steps.push(['Chargeable income', ch], ...lines(ch, SG), ['Income tax', tax]);
+      if (cpf) steps.push(['CPF: 20% of pay up to S$96,000', cpf]);
+      return {rows, er: ercpf ? [['Employer CPF', ercpf]] : [], ret: cpf + ercpf, steps};
+    }},
+  ie: {name:'Ireland', sym:'€', loc:'en-IE', year:'2026', def:60000, step:1000, bonus:1000,
+    src:['Revenue: Budget 2026 summary', 'https://www.revenue.ie/en/corporate/press-office/budget-information/index.aspx'],
+    pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
+    note:'Single person: 20% up to €44,000 and 40% above, minus €4,000 of personal and employee tax credits, plus USC and PRSI (4.2% rising to 4.35% from October 2026).',
+    calc: a => {
+      const gross = band(a, [[44000,.2],[Infinity,.4]]), it = Math.max(0, gross - 4000);
+      const UB = [[12012,.005],[28700,.02],[70044,.03],[Infinity,.08]];
+      const usc = a <= 13000 ? 0 : band(a, UB);
+      const prsi = a/52 > 352 ? a*.042375 : 0;
+      const steps = [['Salary', a], ...lines(a, [[44000,.2],[Infinity,.4]]), ['Less personal and employee tax credits', -Math.min(4000, gross)], ['Income tax', it]];
+      if (usc) steps.push(...lines(a, UB).map(([l, v]) => ['USC ' + l, v]));
+      steps.push(['PRSI: 4.2%, 4.35% from October (blended)', prsi]);
+      return {rows:[['Income tax', it], ['USC (Universal Social Charge)', usc], ['PRSI (social insurance)', prsi]],
+        er:[['Employer PRSI', a*(a/52 <= 527 ? .0904 : .11288)]], steps};
+    }},
+  de: {name:'Germany', sym:'€', loc:'de-DE', year:'2026', def:70000, step:1000, bonus:1000,
+    src:['Income Tax Act § 32a (2026 formula)', 'https://www.gesetze-im-internet.de/estg/__32a.html'],
+    pre:[40000,50000,60000,70000,85000,100000,120000,150000,250000],
+    note:'Tax class I, public health insurance with the 2.9% average extra contribution, 2026 tax formula and contribution ceilings (€101,400 pension, €69,750 health). An estimate, not an exact payslip.',
+    calc: (a, o) => {
+      const rv = .093*Math.min(a,101400), av = .013*Math.min(a,101400);
+      const kv = .0875*Math.min(a,69750), pv = (o.kids ? .018 : .024)*Math.min(a,69750);
+      const zve = Math.floor(Math.max(0, a - 1230 - 36 - rv - kv - pv));
+      let est = 0;
+      if (zve > 277825) est = .45*zve - 19470.38;
+      else if (zve > 69878) est = .42*zve - 11135.63;
+      else if (zve > 17799) { const z = (zve-17799)/1e4; est = (173.10*z + 2397)*z + 1034.87; }
+      else if (zve > 12348) { const y = (zve-12348)/1e4; est = (914.51*y + 1400)*y; }
+      est = Math.floor(est);
+      const soli = est <= 20350 ? 0 : Math.min(.055*est, .119*(est - 20350));
+      const rows = [['Income tax', est]];
+      if (soli) rows.push(['Solidarity surcharge', soli]);
+      if (o.church) rows.push(['Church tax', .09*est]);
+      rows.push(['Social security (pension, health, care, unemployment)', rv + av + kv + pv]);
+      const steps = [['Salary', a], ['Less work allowance and special expenses', -1266], ['Less pension, health and care contributions', -(rv + kv + pv)], ['Taxable income', zve], ['Income tax from the 2026 formula', est]];
+      if (soli) steps.push(['Solidarity surcharge (5.5%, phased in)', soli]);
+      if (o.church) steps.push(['Church tax (9% of income tax)', .09*est]);
+      steps.push(['Pension 9.3%, unemployment 1.3%', rv + av], ['Health 8.75%, care ' + (o.kids ? '1.8%' : '2.4%'), kv + pv]);
+      return {rows, er:[['Employer social security', rv + av + .0875*Math.min(a,69750) + .018*Math.min(a,69750)]], ret:0, steps};
+    }},
+  nl: {name:'Netherlands', sym:'€', loc:'nl-NL', year:'2026', def:70000, step:1000, bonus:1000,
+    src:['Belastingdienst: 2026 rates and tax credits', 'https://www.belastingdienst.nl/wps/wcm/connect/nl/voorlopige-aanslag/content/voorlopige-aanslag-tarieven-en-heffingskortingen'],
+    pre:[40000,50000,60000,70000,85000,100000,120000,150000,200000],
+    note:'Box 1 rates for 2026 (35.75%, 37.56% and 49.5%, national insurance included) minus the general and labour tax credits. Moving from abroad? Turn on the 30% expat ruling in More options. Health insurance, about €150 a month, is paid separately and not shown here; the employer share is an estimate.',
+    calc: (a, o) => {
+      const NB = [[38883,.3575],[78426,.3756],[Infinity,.495]];
+      const ok = o.ruling && a*.7 >= 48013, rul = ok ? .3*Math.min(a, 262000) : 0, ti = a - rul;
+      const gross = band(ti, NB);
+      const ahk = ti <= 29736 ? 3115 : Math.max(0, 3115 - .06398*(ti - 29736));
+      const ak = ti <= 11965 ? 996*ti/11965 : ti <= 25845 ? 996 + (5325-996)*(ti-11965)/(25845-11965) : ti <= 45592 ? 5325 + (5685-5325)*(ti-25845)/(45592-25845) : Math.max(0, 5685 - .0651*(ti - 45592));
+      const tax = Math.max(0, gross - ahk - ak);
+      const steps = [['Salary', a]];
+      if (ok) steps.push(['30% expat ruling, tax free', -rul]);
+      if (o.ruling && !ok) steps.push(['30% ruling not applied: 70% of salary is below €48,013', 0]);
+      steps.push(['Taxable income', ti], ...lines(ti, NB), ['General tax credit', -Math.min(ahk, gross)], ['Labour tax credit', -Math.min(ak, Math.max(0, gross - ahk))], ['Income tax and national insurance', tax]);
+      return {rows:[['Income tax and national insurance', tax]], er:[['Employer social contributions (estimate)', .17*Math.min(a, 79409)]], steps};
+    }},
+  gb: {name:'United Kingdom', sym:'£', loc:'en-GB', year:'2026/27', def:60000, step:1000, bonus:1000,
+    src:['GOV.UK: Income Tax rates and allowances', 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past'],
+    pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
+    note:'England, Wales and Northern Ireland rates. £12,570 personal allowance, reduced above £100,000. National Insurance at 8% and 2%. No pension or student loan deductions.',
+    calc: a => {
+      const pa = Math.max(0, 12570 - Math.max(0, a - 100000)/2), GB = [[37700,.2],[125140,.4],[Infinity,.45]];
+      const it = band(a - pa, GB);
+      const n1 = .08*Math.max(0, Math.min(a,50270) - 12570), n2 = .02*Math.max(0, a - 50270);
+      const steps = [['Salary', a], ['Personal allowance', -Math.min(pa, a)], ['Taxable income', Math.max(0, a - pa)], ...lines(a - pa, GB), ['Income tax', it], ['National Insurance: 8% between £12,570 and £50,270', n1]];
+      if (n2) steps.push(['National Insurance: 2% above £50,270', n2]);
+      return {rows:[['Income tax', it], ['National Insurance', n1 + n2]], er:[['Employer National Insurance', .15*Math.max(0, a - 5000)]], steps};
+    }},
+  us: {name:'United States', sym:'$', loc:'en-US', year:'2026', def:120000, step:1000, bonus:1000,
+    src:['IRS: 2026 tax inflation adjustments', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
+    pre:[50000,75000,100000,120000,150000,200000,250000,300000,500000],
+    note:'Single filer with the $16,100 standard deduction. Social Security 6.2% up to $184,500 and Medicare 1.45% (plus 0.9% above $200,000). State tax is a rough effective rate for the state you pick.',
+    calc: (a, o) => {
+      const ti = Math.max(0, a - 16100), fed = band(ti, USB);
+      const ss = .062*Math.min(a, 184500), med = .0145*a + .009*Math.max(0, a - 200000);
+      const st = ti * Math.min(Math.max(o.state || 0, 0), 15)/100;
+      const rows = [['Federal income tax', fed], ['Social Security', ss], ['Medicare', med]];
+      if (st) rows.push(['State and city income tax', st]);
+      const steps = [['Salary', a], ['Standard deduction', -Math.min(16100, a)], ['Taxable income', ti], ...lines(ti, USB), ['Federal income tax', fed], ['Social Security: 6.2% up to $184,500', ss], ['Medicare: 1.45%, plus 0.9% above $200,000', med]];
+      if (st) steps.push([`State and city tax: about ${o.state}% of taxable income`, st]);
+      return {rows, er:[['Employer Social Security and Medicare', ss + .0145*a]], steps};
+    }}
+};
+
+// India: use the cheaper regime unless the user picked one
+const effReg = () => S.regPick === 'new' || S.regPick === 'old' ? S.regPick : (calc('old').it < calc('new').it - .5 ? 'old' : 'new');
+
+// One shape for every country
+function result(extra){
+  extra = extra || 0;
+  const k = C[S.c];
+  if (S.c === 'in'){
+    const reg = effReg(), r = calc(reg, extra);
+    const rows = [];
+    if (S.ctc) rows.push(['Employer PF and gratuity', r.erPF + r.grat]);
+    rows.push(['Income tax', r.tax + r.sur], ['Health and education cess', r.cess]);
+    if (r.eePF) rows.push(['Your EPF', r.eePF]);
+    if (r.pt) rows.push(['Professional tax', r.pt]);
+    const steps = [];
+    if (S.ctc) steps.push(['CTC', r.annual], ['Less employer PF and gratuity', -(r.erPF + r.grat)]);
+    steps.push(['Gross salary', r.gross], ['Standard deduction', -r.sd]);
+    r.ded.forEach(d => steps.push([d[0], -d[1]]));
+    steps.push(['Taxable income', r.ti]);
+    r.parts.filter(p => p.amt > 0 && p.r > 0).forEach(p => steps.push([`${+(p.r*100).toFixed(0)}% on ${money(p.amt)}`, p.tax]));
+    if (r.rebate) steps.push([r.ti > (reg==='new' ? 12*L : 5*L) ? 'Marginal relief' : 'Rebate under section 87A', -r.rebate]);
+    if (r.sur) steps.push([`Surcharge ${Math.round(r.sr*100)}%`, r.sur]);
+    steps.push(['Cess 4%', r.cess], ['Total income tax', r.it]);
+    return {annual:r.annual + extra, rows, net:Math.max(0, r.net), tax:r.it + r.pt, locked:r.erPF + r.grat + r.eePF, ret:r.erPF + r.eePF, er:0, erRows:[], tx:r.it + r.pt, base:r.gross, raw:r, reg, steps};
+  }
+  const a = (S.mon ? S.amt*12 : S.amt) + extra;
+  const x = k.calc(a, S.o);
+  const tax = sum(x.rows), er = sum(x.er);
+  return {annual:a, rows:x.rows, net:Math.max(0, a - tax), tax, locked:0, ret:x.ret || 0, er, erRows:x.er, tx:tax, base:a, steps:x.steps};
+}
+
+const money = (n, c) => { const k = C[c || S.c]; return k.sym + Math.round(n).toLocaleString(k.loc); };
+const short = n => {
+  if (S.c === 'in') return words(n);
+  const k = C[S.c];
+  return n >= 1e6 ? k.sym + (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M' : n >= 1e4 ? k.sym + Math.round(n/1e3) + 'k' : money(n);
+};
+
+const P = {a:[505,100],b:[548,150],c:[575,128],d:[612,205],e:[648,300],f:[672,410],g:[662,520],h:[620,610],i:[545,662],j:[470,650],k:[400,590],l:[352,480],m:[340,360],n:[370,250],o:[420,180],p:[462,140],q:[500,230],r:[530,330],s:[500,450],t:[540,560],u:[430,380],v:[600,440]};
+const FACES = [['apq','#ffffff'],['poq','#f3fbff'],['onq','#e6f5fc'],['nmu','#d8eff9'],['nuq','#ecf8fd'],['abq','#d2ebf8'],['cdb','#f0f9fe'],['bdq','#acd7f0'],['der','#7fbbe0'],['drq','#a4d2ed'],['qru','#c6e6f6'],['mlu','#cde9f7'],['urs','#b3dbf1'],['efv','#5e9fce'],['evr','#79b6de'],['rvs','#93c8e7'],['lks','#c0e2f4'],['lsu','#d2ebf8'],['fgv','#4a8bbd'],['vgt','#5f9dcb'],['svt','#80b8dd'],['kjt','#a9d4ee'],['kts','#b8ddf2'],['ght','#3f7fb2'],['hit','#376fa0'],['jit','#6aa6d3']];
+const tri = s => s.split('').map(k => P[k].join(',')).join(' ');
+const ICE = FACES.map(([s,c]) => `<polygon points="${tri(s)}" fill="${c}" stroke="${c}" stroke-width="1.2" stroke-linejoin="round"/>`).join('')
+  + `<polyline points="${tri('mnopa')}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" opacity=".9"/>`;
+const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wavePath = () => { let d = 'M-200,0'; for (let x = -200; x <= 1250; x += 10) d += ` L${x},${(4*Math.sin(x/50*2*Math.PI)).toFixed(1)}`; return d + ' L1250,10 L-200,10 Z'; };
+const SHARK = `<g fill="#01111e"><path d="M10,22 C40,8 95,3 135,13 C150,16 160,20 164,24 C150,29 120,34 90,35 C60,36 35,32 10,26 Z"/><path d="M68,10 L86,-18 L100,8 Z"/><path d="M16,24 L-14,0 L-4,24 L-16,48 Z"/><path d="M92,32 L76,54 L112,33 Z"/><path d="M40,30 L34,40 L52,31 Z"/></g><circle cx="148" cy="19" r="2.2" fill="#5d8fb6"/>`;
+
+function buildBerg(){
+  const svg = $('bergSvg');
+  svg.innerHTML = `
+  <style>
+    .flag{transform-box:fill-box;transform-origin:0 50%;animation:flag 1.3s ease-in-out infinite alternate}
+    @keyframes flag{from{transform:skewY(-6deg) scaleX(.94)}to{transform:skewY(5deg) scaleX(1)}}
+    .cl{animation:drift 60s linear infinite alternate}.cl2{animation-duration:80s}
+    @keyframes drift{to{transform:translateX(90px)}}
+    .bob{animation:bob 6s ease-in-out infinite alternate}
+    @keyframes bob{to{transform:translateY(5px)}}
+    .wv{animation:wv 3s linear infinite}
+    @keyframes wv{to{transform:translateX(-50px)}}
+    .swim{animation:swim 26s linear infinite}
+    @keyframes swim{0%{transform:translate(-240px,0)}47%{transform:translate(1220px,-14px)}50%{transform:translate(1220px,-14px) scaleX(-1)}97%{transform:translate(-240px,0) scaleX(-1)}100%{transform:translate(-240px,0)}}
+    .wig{transform-box:fill-box;transform-origin:70% 50%;animation:wig .7s ease-in-out infinite alternate}
+    @keyframes wig{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+    .bub{animation:rise 7s ease-in infinite;opacity:0}
+    @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.6}100%{transform:translateY(-150px);opacity:0}}
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ad9f6"/><stop offset="1" stop-color="#4aa9d9"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a86bf" stop-opacity=".5"/><stop offset=".35" stop-color="#0f4f82" stop-opacity=".78"/><stop offset="1" stop-color="#072a48"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1000" height="760" fill="url(#sky)"/>
+  <circle cx="860" cy="90" r="120" fill="url(#sun)" opacity=".7"/><circle cx="860" cy="90" r="34" fill="#fffdf2"/>
+  <g class="cl" fill="#fff" opacity=".6"><ellipse cx="230" cy="200" rx="95" ry="22"/><ellipse cx="270" cy="182" rx="58" ry="30"/><ellipse cx="205" cy="190" rx="40" ry="20"/></g>
+  <g class="cl cl2" fill="#fff" opacity=".5"><ellipse cx="720" cy="215" rx="110" ry="22"/><ellipse cx="760" cy="196" rx="62" ry="30"/></g>
+  <g class="bob">
+    <line x1="505" y1="102" x2="503" y2="26" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/>
+    <defs><clipPath id="fclip"><rect x="503" y="30" width="60" height="39"/></clipPath></defs>
+    <g class="flag"><g id="flagG" clip-path="url(#fclip)"></g></g>
+    ${ICE}
+  </g>
+  <rect id="water" x="0" width="1000" fill="url(#sea)"/>
+  <g id="rays" fill="#fff" opacity=".06"><polygon points="180,0 250,0 150,320 60,320"/><polygon points="760,0 800,0 870,300 800,300"/><polygon points="360,0 390,0 330,260 280,260"/></g>
+  <g id="surf"><g class="wv"><path d="${wavePath()}" fill="#d4f1ff" opacity=".55"/></g></g>
+  <g fill="#cfeeff">${[[430,740,0],[446,750,2.3],[612,735,4.1],[600,748,1.2],[520,752,5.4]].map(([x,y,d])=>`<circle class="bub" cx="${x}" cy="${y}" r="${3+d%3}" style="animation-delay:${d}s"/>`).join('')}</g>
+  <g transform="translate(0,${STILL ? 676 : 684})"><g class="swim"><g class="wig">${SHARK}</g></g></g>
+  <g id="blab"></g>`;
+  svg.dataset.built = '1';
+}
+
+
+
+const FLAGS = {
+  in:`<rect x="503" y="30" width="60" height="13" fill="#ff9933"/><rect x="503" y="43" width="60" height="13" fill="#fff"/><rect x="503" y="56" width="60" height="13" fill="#138808"/><circle cx="533" cy="49.5" r="4.6" fill="none" stroke="#000080" stroke-width="1.6"/>`,
+  ae:`<rect x="503" y="30" width="60" height="13" fill="#00732f"/><rect x="503" y="43" width="60" height="13" fill="#fff"/><rect x="503" y="56" width="60" height="13" fill="#000"/><rect x="503" y="30" width="16" height="39" fill="#ff0000"/>`,
+  sg:`<rect x="503" y="30" width="60" height="20" fill="#ef3340"/><rect x="503" y="50" width="60" height="19" fill="#fff"/><circle cx="514" cy="40" r="6" fill="#fff"/><circle cx="516.5" cy="40" r="5.6" fill="#ef3340"/><g fill="#fff"><circle cx="521" cy="36" r="1.1"/><circle cx="525" cy="38" r="1.1"/><circle cx="524" cy="42.5" r="1.1"/><circle cx="519" cy="42.5" r="1.1"/><circle cx="518" cy="38" r="1.1"/></g>`,
+  ie:`<rect x="503" y="30" width="20" height="39" fill="#169b62"/><rect x="523" y="30" width="20" height="39" fill="#fff"/><rect x="543" y="30" width="20" height="39" fill="#ff883e"/>`,
+  de:`<rect x="503" y="30" width="60" height="13" fill="#000"/><rect x="503" y="43" width="60" height="13" fill="#dd0000"/><rect x="503" y="56" width="60" height="13" fill="#ffce00"/>`,
+  nl:`<rect x="503" y="30" width="60" height="13" fill="#ae1c28"/><rect x="503" y="43" width="60" height="13" fill="#fff"/><rect x="503" y="56" width="60" height="13" fill="#21468b"/>`,
+  gb:`<rect x="503" y="30" width="60" height="39" fill="#012169"/><path d="M503,30 L563,69 M563,30 L503,69" stroke="#fff" stroke-width="8"/><path d="M503,30 L563,69 M563,30 L503,69" stroke="#c8102e" stroke-width="2.6"/><path d="M533,30 V69 M503,49.5 H563" stroke="#fff" stroke-width="12"/><path d="M533,30 V69 M503,49.5 H563" stroke="#c8102e" stroke-width="7"/>`,
+  us:Array.from({length:13}, (_, i) => `<rect x="503" y="${30 + i*3}" width="60" height="3" fill="${i%2 ? '#fff' : '#b22234'}"/>`).join('') + `<rect x="503" y="30" width="26" height="21" fill="#3c3b6e"/><g fill="#fff">${[0,1,2,3].flatMap(r => [0,1,2,3,4].map(c => `<circle cx="${506.5 + c*5}" cy="${34 + r*4.5}" r=".9"/>`)).join('')}</g>`
+};
+
+function drawBerg(g, m){
+  if (!$('bergSvg').dataset.built) buildBerg();
+  if ($('flagG').dataset.c !== S.c){ $('flagG').innerHTML = FLAGS[S.c]; $('flagG').dataset.c = S.c; }
+  const top = 100, bot = 662, tot = g.total || 1;
+  if (!drawBerg.cum){
+    const O = 'abcdefghijklmnop'.split('').map(k => P[k]);
+    const span = y => { const xs = []; O.forEach((p, i) => { const q = O[(i+1) % O.length]; if ((p[1] - y) * (q[1] - y) <= 0 && p[1] !== q[1]) xs.push(p[0] + (y - p[1]) * (q[0] - p[0]) / (q[1] - p[1])); }); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [500, 500]; };
+    const cum = [0], ys = [top]; let ar = 0;
+    for (let y = top; y < bot; y += 1){ const s = span(y + .5); ar += s[1] - s[0]; cum.push(ar); ys.push(y + 1); }
+    drawBerg.cum = cum.map(c => c / ar); drawBerg.ys = ys; drawBerg.span = span;
+  }
+  const yAt = f => { const c = drawBerg.cum; f = Math.max(0, Math.min(1, f)); const i = c.findIndex(v => v >= f); return drawBerg.ys[i < 0 ? c.length - 1 : i]; };
+  const cx = y => { const s = drawBerg.span(y); return (s[0] + s[1]) / 2; };
+  const fN = g.net / tot, fT = g.tax / tot, fX = g.third / tot;
+  const wl = fN >= .999 ? 700 : yAt(fN), split = yAt(fN + fT);
+  $('water').setAttribute('y', wl); $('water').setAttribute('height', 760 - wl);
+  $('surf').setAttribute('transform', `translate(0,${wl - 3})`);
+  $('rays').setAttribute('transform', `translate(0,${wl})`);
+  const dN = yAt(fN / 2), dT = yAt(fN + fT / 2), dL = yAt(fN + fT + fX / 2);
+  const nY = Math.min(Math.max(dN + 12, top + 70), Math.max(wl - 40, top + 70));
+  const tY = Math.min(Math.max(dT + 12, wl + 60), 690);
+  const lY = Math.min(Math.max(dL + 12, wl + 60), 690);
+  const lab = (x, y, v, t, anchor, col) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${col}" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="46">${v}</text><text x="${x}" y="${y+36}" text-anchor="${anchor}" fill="${col}" font-family="Plus Jakarta Sans,sans-serif" font-size="25">${t}</text>`;
+  const lead = (x1, ly, y) => `<line x1="${x1}" y1="${ly - 12}" x2="${cx(y)}" y2="${y}" stroke="#ffb53d" stroke-width="2" stroke-dasharray="3 4"/><circle cx="${cx(y)}" cy="${y}" r="8" fill="#ffb53d" stroke="#fff" stroke-width="2"/>`;
+  const sp = drawBerg.span(split);
+  $('blab').innerHTML = `${g.third > 0 && g.tax > 0 ? `<line x1="${sp[0]}" y1="${split}" x2="${sp[1]}" y2="${split}" stroke="#fff" stroke-width="2" stroke-dasharray="6 5" opacity=".8"/>` : ''}
+  ${lead(300, nY, dN)}${lab(290, nY, m(g.net), 'Net pay', 'end', '#0b1b2b')}
+  ${g.tax > 0 ? lead(300, tY, dT) + lab(290, tY, m(g.tax), 'Tax you pay', 'end', '#fff') : ''}
+  ${g.third > 0 ? lead(700, lY, dL) + lab(710, lY, m(g.third), g.thirdLabel, 'start', '#fff') : ''}`;
+}
+
+const save = () => { try { localStorage.setItem('india-tax-v1', JSON.stringify(S)); } catch(e) {} };
+const inFields = ['bp','pt','c80','hra','d80','home','nps'];
+const fmt = v => Math.round(v).toLocaleString(C[S.c].loc);
+
+$('country').innerHTML = Object.entries(C).map(([c, k]) => `<option value="${c}">${k.name}</option>`).join('');
+$('tabs').innerHTML = PER.map(p => `<button type="button" data-p="${p[0]}">${p[1]==='Year'?'Yearly':'Monthly'}</button>`).join('');
+if (!PER.some(p => p[0]===S.per)) S.per = 'm';
+
+function fill(){
+  $('country').value = S.c;
+  $('amt').value = fmt(S.amt); $('per').value = S.mon ? 'm' : 'y'; $('usState').value = String(S.o.state || 0);
+  $('ctc').value = S.ctc ? '1' : '0'; $('pf').value = S.pf; $('age').value = String(S.age);
+  inFields.forEach(f => $(f).value = f==='bp' ? S[f] : Math.round(S[f]).toLocaleString('en-IN'));
+  $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_kids').value = String(S.o.kids);
+  $('usPill').style.display = S.c==='us' ? '' : 'none';
+  document.querySelectorAll('.grp').forEach(g => g.classList.toggle('on', g.dataset.c === S.c));
+  const hasMore = !!document.querySelector(`.grp[data-c="${S.c}"]`);
+  $('moreBtn').style.display = hasMore ? '' : 'none';
+  if (!hasMore) $('more').classList.remove('open');
+  $('links').innerHTML = C[S.c].pre.map(v => `<button type="button" data-v="${v}">${S.c==='in' ? (v>=1e7 ? '₹1 crore' : '₹' + (v/L) + ' lakh') : short(v)}</button>`).join('');
+  $('linksTitle').textContent = `Tax by income in ${C[S.c].name}`;
+  $('amtLbl').textContent = `Your salary in ${C[S.c].sym.trim()}`;
+}
+
+function donut(parts){
+  const Cc = 2*Math.PI*70; let off = 0;
+  const tot = parts.reduce((a,p)=>a+p[1],0) || 1;
+  $('donut').innerHTML = `<circle cx="100" cy="100" r="70" fill="none" stroke="var(--field)" stroke-width="30"/>` + parts.map(([,v,c]) => {
+    const len = v/tot*Cc, el = `<circle cx="100" cy="100" r="70" fill="none" stroke="${c}" stroke-width="30" stroke-dasharray="${len} ${Cc-len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;
+    off += len; return el; }).join('') +
+    `<text x="100" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${pct(parts[0][1]/tot)}</text><text x="100" y="118" text-anchor="middle" font-size="12" fill="var(--mute)">take-home</text>`;
+  $('leg').innerHTML = parts.filter(p=>p[1]>0).map(([n,v,c]) => `<span><i style="background:${c}"></i>${n} ${pct(v/tot)}</span>`).join('');
+}
+
+function render(){
+  const k = C[S.c];
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p===S.per));
+  const r = result();
+  const per = PER.find(p=>p[0]===S.per), div = per[2], m = n => money(n/div);
+  const sal = money(r.annual);
+  $('title').textContent = `Income tax calculator for a ${sal} salary in ${k.name}`;
+  $('sub').textContent = `Find out how much of your salary you take home, ${k.year}`;
+  const isIn = S.c === 'in';
+  $('resTitle').textContent = `Take-home on a ${sal} ${isIn && S.ctc ? 'CTC' : 'salary'}`;
+  $('amtHint').textContent = !r.annual ? (isIn ? 'Type an amount, like 18L or 1.2cr' : 'Type an amount, like 60k') :
+    isIn ? `${words(r.annual)} a year · ${words(r.annual/12)} a month` : `${short(r.annual)} a year · ${money(r.annual/12)} a month`;
+  $('mathRows').innerHTML = (r.steps || []).map(([l, v]) => `<div><span>${l}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('');
+  $('mathSrc').innerHTML = `Source: <a href="${k.src[1]}" target="_blank" rel="noopener">${k.src[0]}</a>. ${isIn ? 'India figures: ' + (r.reg==='new' ? 'new' : 'old') + ' regime, FY 2026-27.' : k.note}`;
+
+  const marg = Math.max(0, (result(k.step).tx - r.tx)/k.step);
+  const rows = [['b', isIn && S.ctc ? 'CTC' : 'Salary', m(r.annual)]]
+    .concat(r.rows.map(([l, v]) => ['', l, v ? '−' + m(v) : m(0)]))
+    .concat([['b', 'Total deducted', r.annual - r.net > 0 ? '−' + m(r.annual - r.net) : m(0)], ['b net', 'Net pay', m(r.net)]]);
+  $('rows').innerHTML = rows.map(([c,a,b]) => `<div class="${c}"><span>${a}</span><span>${b}</span></div>`).join('') +
+    `<hr><div class="sm"><span>Marginal tax rate</span><span>${pct(marg)}</span></div><div class="sm"><span>Average tax rate</span><span>${pct(r.base ? r.tx/r.base : 0)}</span></div>`;
+
+  if (isIn){
+    donut([['Net pay', r.net, 'var(--brand)'], ['Tax', r.tax, 'var(--tax)'], ['PF and gratuity', r.locked, 'var(--pf)']]);
+    const o = r.reg==='new' ? 'old' : 'new', d = calc(o).it - r.raw.it;
+    const sw = `<button type="button" data-reg="${o}">Use the ${o} regime instead</button>`;
+    $('tip').innerHTML = S.regPick === 'auto'
+      ? (Math.abs(d) < 1 ? `Both tax regimes cost the same here, so we used the new one. ${sw}` : `We used the ${r.reg} regime because it saves you ${money(d)} a year. ${sw}`)
+      : `You chose the ${r.reg} regime. ${d < -.5 ? `The ${o} one would save you ${money(-d)} a year. ` : ''}<button type="button" data-reg="auto">Let us pick the cheaper one</button>`;
+    drawBerg({total:r.annual, net:r.net, tax:r.tax, third:r.locked, thirdLabel:'PF and gratuity'}, m);
+    $('bHidT').textContent = 'Never reaches your bank';
+    $('bHid').textContent = m(r.tax + r.locked);
+    $('bHidP').innerHTML = r.locked > 0 ? `Of this, <strong>${m(r.locked)}</strong> is your own money parked in PF and gratuity, which comes back to you later. The other <strong>${m(r.tax)}</strong> goes to the government.` : `All of it is tax that goes to the government.`;
+    const p10 = x => (x/(r.annual||1)*10).toFixed(2).replace(/\.?0+$/,'');
+    $('bSeeT').textContent = 'Share of your pay you see';
+    $('bSee').textContent = pct(r.net/(r.annual||1));
+    $('bSeeP').innerHTML = `Out of every ₹10 in your ${S.ctc ? 'CTC' : 'gross salary'}, <strong>₹${p10(r.net)}</strong> reaches your bank, ₹${p10(r.tax)} goes in tax${r.locked > 0 ? ` and ₹${p10(r.locked)} is locked in PF and gratuity` : ''}.`;
+    $('foot').textContent = 'India: FY 2026-27 slabs, unchanged in Budget 2026. New regime: ₹75,000 standard deduction, 87A rebate up to ₹12 lakh taxable with marginal relief. Old regime: ₹50,000 standard deduction, rebate up to ₹5 lakh. Surcharge above ₹50 lakh, 4% cess.';
+  } else {
+    donut([['Net pay', r.net, 'var(--brand)'], ['Tax and social security', r.tax, 'var(--tax)']]);
+    $('tip').textContent = k.note;
+    drawBerg({total:r.annual + r.er, net:r.net, tax:r.tax, third:r.er, thirdLabel:'Tax the employer pays'}, m);
+    const all = r.tax + r.er, cost = r.annual + r.er;
+    $('bHidT').textContent = 'Total tax paid';
+    $('bHid').textContent = m(all);
+    $('bHidP').innerHTML = r.er > 0 ? `Your employer also pays <strong>${m(r.er)}</strong> on top of your salary, so employing you costs <strong>${m(cost)}</strong>.` : all > 0 ? `Your employer pays nothing extra on top of your salary.` : `No income tax and no social security for expatriates.`;
+    $('bSeeT').textContent = 'Real tax rate';
+    $('bSee').textContent = pct(cost ? all/cost : 0);
+    $('bSeeP').innerHTML = r.er > 0 ? `Counting what your employer pays, your real tax rate is <strong>${pct(all/cost)}</strong>, not the ${pct(r.tax/(r.annual||1))} on your payslip.` : `What you earn is what you keep.`;
+    $('foot').textContent = `${k.name}, ${k.year}: ${k.note}`;
+  }
+
+  const b = result(k.bonus), up = result(r.annual*.1);
+  const qa = [
+    [`How much of a ${money(k.bonus)} bonus do I keep?`, `Roughly <strong>${money(b.net - r.net)}</strong> after tax.`],
+    [`What does a 10% raise add to my take-home?`, `About <strong>${money((up.net - r.net)/12)}</strong> a month, ${money(up.net - r.net)} a year.`]
+  ];
+  if (isIn){
+    if (S.ctc) qa.push([`Why is my in-hand lower than CTC divided by 12?`, `Each month ${money((r.raw.erPF + r.raw.grat)/12)} of your CTC goes to employer PF and gratuity, ${money(r.raw.eePF/12)} to your own EPF and ${money(r.tax/12)} to tax.`]);
+    qa.push([`Is ₹12.75 lakh tax free in the new regime?`, `Yes for salaried people: the ₹75,000 standard deduction brings it to ₹12 lakh taxable, and the 87A rebate covers the tax on that.`]);
+  }
+  $('faq').innerHTML = qa.map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+  S.amts[S.c] = S.amt; save();
+}
+
+$('amt').addEventListener('input', e => { S.amt = num(e.target.value); render(); });
+$('amt').addEventListener('blur', e => { e.target.value = fmt(S.amt); });
+inFields.forEach(f => {
+  $(f).addEventListener('input', e => { S[f] = num(e.target.value); render(); });
+  if (f!=='bp') $(f).addEventListener('blur', e => { e.target.value = Math.round(S[f]).toLocaleString('en-IN'); });
+});
+$('country').addEventListener('change', e => { S.amts[S.c] = S.amt; S.c = e.target.value; S.per = S.c === 'in' ? 'm' : 'y'; S.amt = S.amts[S.c] || C[S.c].def; if (S.mon && !S.amts[S.c]) S.amt = Math.round(S.amt/12); fill(); render(); });
+$('per').addEventListener('change', e => { const mo = e.target.value==='m'; if (mo!==S.mon){ S.amt = mo ? Math.round(S.amt/12) : S.amt*12; S.mon = mo; S.amts = {}; fill(); render(); } });
+$('usState').addEventListener('change', e => { S.o.state = +e.target.value; render(); });
+$('tip').addEventListener('click', e => { const bt = e.target.closest('[data-reg]'); if (bt){ S.regPick = bt.dataset.reg; render(); } });
+$('ctc').addEventListener('change', e => { S.ctc = e.target.value==='1'; render(); });
+$('pf').addEventListener('change', e => { S.pf = e.target.value; render(); });
+$('age').addEventListener('change', e => { S.age = +e.target.value; render(); });
+$('o_res').addEventListener('change', e => { S.o.res = e.target.value; render(); });
+$('o_church').addEventListener('change', e => { S.o.church = +e.target.value; render(); });
+$('o_ruling').addEventListener('change', e => { S.o.ruling = +e.target.value; render(); });
+$('o_kids').addEventListener('change', e => { S.o.kids = +e.target.value; render(); });
+$('moreBtn').addEventListener('click', e => { const o = $('more').classList.toggle('open'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Fewer options' : 'More options'; });
+$('tabs').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.per = bt.dataset.p; render(); } });
+$('links').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.mon = false; S.amts = {}; S.amt = +bt.dataset.v; fill(); render(); window.scrollTo({top:0, behavior:'smooth'}); } });
+
+const CITY = {"in":{"Mumbai":[45400,8900,7900,400,21300],"Bengaluru":[23600,9300,4400,1500,21400],"Pune":[20600,9300,5900,1500,19800],"Delhi NCR":[20400,8600,4800,1000,19700],"Hyderabad":[18100,9300,4700,1200,18800],"Chennai":[15300,9100,4800,1000,17100]},"ae":{"Dubai":[7132,867,1415,275,1708],"Abu Dhabi":[6300,851,1306,95,1487]},"sg":{"Singapore":[3573,449,273,122,682]},"ie":{"Dublin":[2083,271,309,96,398],"Cork":[1805,262,288,68,402]},"nl":{"Amsterdam":[2081,279,342,104,409],"Rotterdam":[1675,262,402,99,351],"The Hague":[1302,239,357,75,387],"Eindhoven":[1428,249,304,125,377],"Utrecht":[1613,269,311,120,392]},"de":{"Berlin":[1138,257,392,63,335],"Munich":[1327,260,364,63,377],"Frankfurt":[1098,255,383,63,377]},"gb":{"London":[1960,220,322,200,328],"Manchester":[1122,187,246,80,297]},"us":{"New York":[3642,433,355,140,733],"San Francisco":[3343,420,372,95,573],"Seattle":[2294,398,408,108,511],"Austin":[1694,332,350,41,438]}};
+const FX = {"INR": 92.7459, "AED": 3.6729, "SGD": 1.2971, "EUR": 0.9289, "GBP": 0.7747, "USD": 1.0};
+
+const CUR = {in:'INR', ae:'AED', sg:'SGD', ie:'EUR', nl:'EUR', de:'EUR', gb:'GBP', us:'USD'};
+const SYM = {INR:'₹', AED:'AED ', SGD:'S$', EUR:'€', GBP:'£', USD:'$'};
+const ITEMS = [['Rent, 1-bedroom flat'], ['Groceries'], ['Utilities, phone, internet'], ['Transport pass'], ['Eating out, shopping, other']];
+const cm = (n, cur) => (n < 0 ? '−' : '') + SYM[cur] + Math.round(Math.abs(n)).toLocaleString(cur==='INR' ? 'en-IN' : 'en-US');
+const conv = (v, a, b) => v / FX[a] * FX[b];
+if (!S.cmp) S.cmp = {cur:'INR', from:{c:'in', city:'Bengaluru', amt:1800000, costs:null}, to:{c:'ae', city:'Dubai', amt:300000, costs:null}};
+
+const CITY_STATE = {'New York':9, 'San Francisco':6, 'Seattle':0, 'Austin':0};
+const OPEN = {from:false, to:false};
+
+// Compare uses the new regime for India and the chosen state for the US
+function resultFor(sd){
+  const keep = {c:S.c, amt:S.amt, mon:S.mon, regPick:S.regPick, state:S.o.state};
+  S.c = sd.c; S.amt = sd.amt; S.mon = false; S.regPick = 'new';
+  if (sd.c === 'us') S.o.state = sd.state ?? CITY_STATE[sd.city] ?? 0;
+  const r = result();
+  S.c = keep.c; S.amt = keep.amt; S.mon = keep.mon; S.regPick = keep.regPick; S.o.state = keep.state;
+  return r;
+}
+
+function sideHTML(key, title){
+  return `<div class="card side" data-side="${key}"><h2>${title}</h2>
+    <div class="row2">
+      <label class="pill"><span>Country</span><select data-f="c">${Object.entries(C).map(([c,k]) => `<option value="${c}">${k.name}</option>`).join('')}</select></label>
+      <label class="pill"><span>City</span><select data-f="city"></select></label>
+    </div>
+    <label class="pill full"><span data-l="amt">Salary per year</span><input data-f="amt" inputmode="text" autocomplete="off"><small class="hint" data-l="hint"></small></label>
+    <label class="pill full" data-l="statePill"><span>State and city income tax</span><select data-f="state"><option value="0">None (Texas, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
+    <div class="ch"><b>Monthly spending</b><span><span data-l="total"></span> <button type="button" data-edit>Edit</button></span></div>
+    <div class="costs" hidden>${ITEMS.map(([l], i) => `<label class="pill"><span>${l}</span><input data-f="cost" data-i="${i}" inputmode="numeric"></label>`).join('')}
+      <button type="button" class="resetbtn" data-reset>Reset to city average</button></div>
+  </div>`;
+}
+$('sides').innerHTML = sideHTML('from', 'Where you live now') + sideHTML('to', 'Where you might move');
+$('cmpCur').innerHTML = Object.keys(SYM).map(c => `<option>${c}</option>`).join('');
+
+function fillSide(key){
+  const sd = S.cmp[key], el = document.querySelector(`[data-side="${key}"]`), cur = CUR[sd.c], loc = C[sd.c].loc;
+  if (!CITY[sd.c][sd.city]) sd.city = Object.keys(CITY[sd.c])[0];
+  el.querySelector('[data-f="c"]').value = sd.c;
+  el.querySelector('[data-f="city"]').innerHTML = Object.keys(CITY[sd.c]).map(n => `<option>${n}</option>`).join('');
+  el.querySelector('[data-f="city"]').value = sd.city;
+  el.querySelector('[data-l="amt"]').textContent = sd.c === 'in' ? 'CTC per year, INR' : `Total yearly package incl. allowances, ${cur}`;
+  el.querySelector('[data-f="amt"]').value = Math.round(sd.amt).toLocaleString(loc);
+  el.querySelector('[data-l="hint"]').textContent = !sd.amt ? 'Type an amount, like 18L or 60k' :
+    sd.c === 'in' ? `${words(sd.amt)} a year · ${words(sd.amt/12)} a month` : `${C[sd.c].sym}${Math.round(sd.amt/12).toLocaleString(loc)} a month`;
+  el.querySelector('[data-l="statePill"]').hidden = sd.c !== 'us';
+  el.querySelector('[data-f="state"]').value = String(sd.state ?? CITY_STATE[sd.city] ?? 0);
+  const avg = CITY[sd.c][sd.city], costs = sd.costs || avg;
+  el.querySelector('[data-l="total"]').textContent = `${C[sd.c].sym}${Math.round(costs.reduce((x, y) => x + y, 0)).toLocaleString(loc)} · ${sd.costs ? 'your numbers' : 'city average'}`;
+  el.querySelector('.costs').hidden = !OPEN[key];
+  el.querySelector('[data-edit]').textContent = OPEN[key] ? 'Done' : 'Edit';
+  el.querySelectorAll('[data-f="cost"]').forEach(inp => {
+    const i = +inp.dataset.i;
+    inp.value = Math.round(costs[i]).toLocaleString(loc);
+    inp.parentElement.classList.toggle('edited', !!sd.costs && Math.round(costs[i]) !== Math.round(avg[i]));
+  });
+  el.querySelector('[data-reset]').style.display = sd.costs ? '' : 'none';
+}
+
+function sideCalc(key){
+  const sd = S.cmp[key], cur = CUR[sd.c];
+  const r = resultFor(sd);
+  const costs = sd.costs || CITY[sd.c][sd.city];
+  const spend = costs.reduce((a, b) => a + b, 0);
+  const to = v => conv(v, cur, S.cmp.cur);
+  const save = to(r.net/12 - spend), ret = to(r.ret/12);
+  return {sd, gross:to(r.annual/12), tax:to(r.tax/12), net:to(r.net/12), costs:costs.map(to), spend:to(spend), save, ret, total:save + ret, cur};
+}
+
+function renderCmp(){
+  fillSide('from'); fillSide('to');
+  $('cmpCur').value = S.cmp.cur;
+  const a = sideCalc('from'), b = sideCalc('to'), cur = S.cmp.cur, m = n => cm(n, cur);
+  const nA = a.sd.city, nB = b.sd.city, d = b.total - a.total, anyRet = a.ret > 0 || b.ret > 0;
+  $('cmpTitle').textContent = Math.abs(d) < 1 ? `You'd save about the same in ${nB}` :
+    d > 0 ? `In ${nB} you'd save ${m(d)} more a month` : `In ${nB} you'd save ${m(-d)} less a month`;
+  $('cmpSub').textContent = `That's ${m(Math.abs(d)*12)} a year ${d >= 0 ? 'more' : 'less'} than in ${nA}, after tax, rent and everyday spending${anyRet ? ', counting PF or CPF as savings' : ''}.`;
+
+  const mx = Math.max(a.gross, b.gross, a.tax + a.spend + a.total, b.tax + b.spend + b.total, 1) * 1.4;
+  const bar = x => {
+    const w = v => Math.max(v, 0)/mx*100;
+    return `<div class="sbar"><b>${x.sd.city}</b><div class="t"><i style="width:${w(x.tax)}%;background:var(--tax)"></i><i style="width:${w(Math.min(x.spend, Math.max(x.net, 0)))}%;background:var(--live)"></i><i style="width:${w(x.save)}%;background:var(--brand)"></i><i style="width:${w(x.ret)}%;background:var(--pf)"></i><span>${x.total >= 0 ? m(x.total) + ' saved' : m(x.total) + ' short'}</span></div></div>`;
+  };
+  $('sbars').innerHTML = bar(a) + bar(b);
+  $('retLeg').hidden = !anyRet;
+
+  const rows = [['Salary', a.gross, b.gross, 1], ['Tax and social security', a.tax, b.tax, -1], ['Take-home pay', a.net, b.net, 1]]
+    .concat(ITEMS.map(([l], i) => [l, a.costs[i], b.costs[i], -1]))
+    .concat([['Total spending', a.spend, b.spend, -1]]);
+  if (anyRet) rows.push(['Cash left to save', a.save, b.save, 1], ['PF or CPF savings', a.ret, b.ret, 1]);
+  const cell = (dd, s) => `<td data-l="Difference" class="${Math.abs(dd) < 1 ? '' : dd*s > 0 ? 'up' : 'dn'}">${Math.abs(dd) < 1 ? '–' : (dd > 0 ? '+' : '−') + m(Math.abs(dd))}</td>`;
+  $('ctab').innerHTML = `<thead><tr><th>Per month</th><th>${nA}</th><th>${nB}</th><th>Difference</th></tr></thead><tbody>` +
+    rows.map(([l, x, y, s]) => `<tr><td>${l}</td><td data-l="${nA}">${m(x)}</td><td data-l="${nB}">${m(y)}</td>${cell(y - x, s)}</tr>`).join('') +
+    `<tr class="key"><td>${anyRet ? 'Total you save' : 'Left to save'}</td><td data-l="${nA}">${m(a.total)}</td><td data-l="${nB}">${m(b.total)}</td>${cell(b.total - a.total, 1)}</tr></tbody>`;
+  const inIndia = a.sd.c === 'in' || b.sd.c === 'in';
+  $('cmpNote').textContent = `Living costs are Numbeo averages for one person, updated early December 2026; rent is the average of a 1-bedroom flat in and outside the centre. Edit any number to match your life. Currencies are converted at Numbeo's December 2026 rates (1 US dollar = ₹${FX.INR.toFixed(2)}, AED ${FX.AED.toFixed(2)}, S$${FX.SGD.toFixed(2)}, €${FX.EUR.toFixed(2)}, £${FX.GBP.toFixed(2)}).${inIndia ? ' India uses the new tax regime and counts employer and employee PF as your savings.' : ''} Gratuity is left out on both sides, since you only get it after years of service.`;
+  $('foot').textContent = 'Tax uses the same 2026 rules as the salary calculator for each country.';
+  save();
+}
+
+$('sides').addEventListener('change', e => {
+  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = S.cmp[key], f = el.dataset.f;
+  if (f === 'c'){ sd.c = el.value; sd.city = Object.keys(CITY[sd.c])[0]; sd.amt = C[sd.c].def; sd.costs = null; sd.state = undefined; }
+  if (f === 'city'){ sd.city = el.value; sd.costs = null; sd.state = undefined; }
+  if (f === 'state'){ sd.state = +el.value; }
+  if (f === 'c' || f === 'city' || f === 'state') renderCmp();
+});
+$('sides').addEventListener('input', e => {
+  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = S.cmp[key], f = el.dataset.f;
+  if (f === 'amt'){ sd.amt = num(el.value); updateCmp(); }
+  if (f === 'cost'){ sd.costs = (sd.costs || CITY[sd.c][sd.city]).slice(); sd.costs[+el.dataset.i] = num(el.value); updateCmp(); }
+});
+$('sides').addEventListener('focusout', e => { if (e.target.dataset.f === 'amt' || e.target.dataset.f === 'cost') renderCmp(); });
+$('sides').addEventListener('click', e => {
+  const side = e.target.closest('[data-side]'); if (!side) return;
+  const key = side.dataset.side;
+  if (e.target.closest('[data-reset]')){ S.cmp[key].costs = null; renderCmp(); }
+  if (e.target.closest('[data-edit]')){ OPEN[key] = !OPEN[key]; renderCmp(); }
+});
+$('cmpCur').addEventListener('change', e => { S.cmp.cur = e.target.value; renderCmp(); });
+$('swap').addEventListener('click', () => { const t = S.cmp.from; S.cmp.from = S.cmp.to; S.cmp.to = t; const o = OPEN.from; OPEN.from = OPEN.to; OPEN.to = o; renderCmp(); });
+// While typing, refresh results only, so the box being typed in keeps its text
+function updateCmp(){
+  const keepFocus = document.activeElement, val = keepFocus && keepFocus.value, pos = keepFocus && keepFocus.selectionStart;
+  renderCmp();
+  if (keepFocus && keepFocus.dataset && keepFocus.dataset.f){ keepFocus.value = val; keepFocus.focus(); try { keepFocus.setSelectionRange(pos, pos); } catch(e) {} }
+}
+
+function setMode(mo){
+  S.mode = mo;
+  $('mCalc').setAttribute('aria-pressed', mo !== 'cmp'); $('mCmp').setAttribute('aria-pressed', mo === 'cmp');
+  $('calcInputs').hidden = mo === 'cmp'; $('calcView').hidden = mo === 'cmp'; $('cmpView').hidden = mo !== 'cmp';
+  if (mo === 'cmp'){
+    $('title').textContent = 'Compare a move';
+    $('sub').textContent = 'See how much more, or less, you would save each month in another city';
+    renderCmp();
+  } else render();
+}
+$('mCalc').addEventListener('click', () => setMode('calc'));
+$('mCmp').addEventListener('click', () => setMode('cmp'));
+
+// ---------- AI helper ----------
+const CHAT = [];
+let sampler = null, busy = false, ctrl = null;
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+// Light formatting: escaped first, then bold and bullet lists
+const fmtMsg = t => esc(t).split(/\n{2,}/).map(par => {
+  const ls = par.split('\n');
+  if (ls.every(l => /^\s*[-•*]\s+/.test(l))) return '<ul>' + ls.map(l => '<li>' + l.replace(/^\s*[-•*]\s+/, '') + '</li>').join('') + '</ul>';
+  return '<p>' + ls.join('<br>') + '</p>';
+}).join('').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+function calcAny(c, annual){
+  const keep = {c:S.c, amt:S.amt, mon:S.mon};
+  S.c = c; S.amt = annual; S.mon = false;
+  const r = result();
+  S.c = keep.c; S.amt = keep.amt; S.mon = keep.mon;
+  return r;
+}
+const rnd = n => Math.round(n);
+
+function pageContext(){
+  if (S.mode === 'cmp'){
+    const a = sideCalc('from'), b = sideCalc('to');
+    const side = x => ({city:x.sd.city, country:C[x.sd.c].name, yearly_salary_local:`${C[x.sd.c].sym}${rnd(x.sd.amt)}`, monthly_in_display_currency:{salary:rnd(x.gross), tax_and_social:rnd(x.tax), take_home:rnd(x.net), rent:rnd(x.costs[0]), groceries:rnd(x.costs[1]), utilities:rnd(x.costs[2]), transport:rnd(x.costs[3]), other:rnd(x.costs[4]), cash_saved:rnd(x.save), pf_or_cpf_saved:rnd(x.ret), total_saved:rnd(x.total)}, costs_are:x.sd.costs ? 'edited by the user' : 'Numbeo city averages, Dec 2026'});
+    return {view:'Compare a move', display_currency:S.cmp.cur, from:side(a), to:side(b), notes:'India uses the new regime and counts employer and employee PF as savings. Gratuity left out. FX from Numbeo Dec 2026.'};
+  }
+  const k = C[S.c], r = result();
+  return {view:'Salary after tax', country:k.name, tax_year:k.year, currency:k.sym.trim(), yearly_salary:rnd(r.annual), salary_entered_as:S.mon ? 'monthly' : 'yearly',
+    india_settings: S.c === 'in' ? {salary_is:S.ctc ? 'CTC' : 'gross', regime_used:r.reg, regime_choice:S.regPick, basic_pct:S.bp, epf:S.pf, deductions_old_regime:{c80:S.c80, hra:S.hra, d80:S.d80, home_loan:S.home, nps:S.nps}} : undefined,
+    options: S.c === 'in' ? undefined : S.o,
+    yearly_breakdown:Object.fromEntries(r.rows.map(([l, v]) => [l, rnd(v)])), yearly_net:rnd(r.net), monthly_net:rnd(r.net/12),
+    employer_pays_on_top:rnd(r.er), working:(r.steps || []).map(([l, v]) => `${l}: ${rnd(v)}`), assumptions:S.c === 'in' ? 'FY 2026-27 slabs' : k.note};
+}
+
+const TOOLS = [{
+  name:'calculate_take_home',
+  description:'Work out yearly tax and take-home pay for a salary in one of the supported countries, using the same 2026 rules as this page. For India the salary is treated per the page settings (CTC by default) and the cheaper regime is used unless the user picked one.',
+  inputSchema:{type:'object', properties:{country:{type:'string', enum:Object.keys(C), description:'in=India, ae=UAE, sg=Singapore, ie=Ireland, nl=Netherlands, de=Germany, gb=UK, us=USA'}, yearly_salary:{type:'number', description:'Yearly salary in that country\'s own currency'}}, required:['country','yearly_salary']},
+  execute: ({country, yearly_salary}) => {
+    if (!C[country]) throw new Error('Unknown country');
+    const r = calcAny(country, Math.max(0, +yearly_salary || 0));
+    return {currency:C[country].sym.trim(), yearly_salary:rnd(r.annual), deductions:Object.fromEntries(r.rows.map(([l, v]) => [l, rnd(v)])), yearly_net:rnd(r.net), monthly_net:rnd(r.net/12), average_rate_pct:+(100*r.tax/(r.base || 1)).toFixed(1), india_regime:r.reg};
+  }
+}, {
+  name:'city_living_costs',
+  description:'Average monthly living costs for one person in a supported city (Numbeo, Dec 2026), in local currency, plus the exchange rate per US dollar.',
+  inputSchema:{type:'object', properties:{city:{type:'string', description:'One of: ' + Object.values(CITY).flatMap(o => Object.keys(o)).join(', ')}}, required:['city']},
+  execute: ({city}) => {
+    for (const [c, list] of Object.entries(CITY)) for (const [n, v] of Object.entries(list)) if (n.toLowerCase() === String(city).toLowerCase())
+      return {city:n, currency:CUR[c], per_usd:FX[CUR[c]], monthly:{rent_1bed:v[0], groceries:v[1], utilities_phone_internet:v[2], transport_pass:v[3], other:v[4]}};
+    throw new Error('City not in the list');
+  }
+}];
+
+const GUIDE = `You are the helper inside a take-home pay and relocation calculator. Users are often Indians weighing a job abroad.
+Rules:
+- Answer the user's question using the page data below; quote its numbers. For any other salary or country, call calculate_take_home instead of estimating. For city costs, call city_living_costs.
+- Explain in plain words, short paragraphs or a few bullets, under 170 words unless asked for detail. No em dashes. No tables.
+- Show the key steps when asked how a number was worked out, using the "working" list.
+- If something is outside what the calculator models (other income, capital gains, visas, NRI status, schooling), say so briefly and give the general rule.
+- This is an estimate, not tax or financial advice; say that once only when the user is making a decision.
+- End with one short follow-up the user might want to ask, as a question.`;
+
+function addMsg(role, text){
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  if (role === 'u') d.textContent = text; else d.innerHTML = fmtMsg(text);
+  $('msgs').appendChild(d); $('msgs').scrollTop = $('msgs').scrollHeight;
+  return d;
+}
+
+function suggestions(){
+  const list = S.mode === 'cmp'
+    ? ['Is this move worth it for me?', 'What salary would make it equal?', 'What costs am I missing?']
+    : S.c === 'in' ? ['Explain my tax step by step', 'Old or new regime for me?', 'Why is my in-hand lower than CTC/12?']
+    : ['Explain my tax step by step', 'What does my employer pay on top?', 'What would I take home in Dubai?'];
+  $('sugg').innerHTML = CHAT.length > 4 ? '' : list.map(q => `<button type="button">${esc(q)}</button>`).join('');
+}
+
+async function ask(q){
+  if (busy || !q.trim() || !sampler) return;
+  busy = true; $('chatSend').disabled = true; $('sugg').innerHTML = '';
+  addMsg('u', q);
+  const hist = CHAT.slice(-8);
+  const msg = `${GUIDE}\n\nPage data right now (JSON):\n${JSON.stringify(pageContext())}\n\nUser question: ${q}`;
+  const bubble = addMsg('a', 'Thinking…');
+  ctrl = new AbortController();
+  try {
+    const out = await sampler([...hist, {role:'user', content:msg}], {tools:TOOLS, cache:false, signal:ctrl.signal,
+      onText: ({text}) => { bubble.innerHTML = fmtMsg(text); $('msgs').scrollTop = $('msgs').scrollHeight; }});
+    bubble.innerHTML = fmtMsg(out.text);
+    CHAT.push({role:'user', content:q}, {role:'assistant', content:out.text});
+  } catch (e) {
+    bubble.classList.add('err');
+    bubble.textContent = e && e.code === 'rate_limited' ? 'Too many questions in a short time. Please wait a minute and try again.' :
+      e && e.code === 'not_granted' ? 'The AI helper is not available here.' : 'Something went wrong. Please try again.';
+    if (e && e.code === 'not_granted') $('askBtn').hidden = true;
+  }
+  busy = false; $('chatSend').disabled = false; suggestions();
+}
+
+function openChat(){
+  $('chat').hidden = false; $('askBtn').hidden = true;
+  if (!$('msgs').children.length) addMsg('a', S.mode === 'cmp'
+    ? 'Hi! I can see your comparison. Ask me whether the move pays off, what salary would break even, or what the averages leave out.'
+    : 'Hi! I can see your numbers on this page. Ask me how your tax was worked out, how to lower it, or what you would take home somewhere else.');
+  suggestions(); $('chatIn').focus();
+}
+$('askBtn').addEventListener('click', openChat);
+$('chatX').addEventListener('click', () => { $('chat').hidden = true; $('askBtn').hidden = false; if (ctrl) ctrl.abort(); });
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); const q = $('chatIn').value; $('chatIn').value = ''; ask(q); });
+$('sugg').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) ask(bt.textContent); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) $('chatX').click(); });
+// The button appears only when this view can reach Claude
+(async () => { try { const sp = window.claude && await window.claude.use('sample'); if (sp){ sampler = sp; $('askBtn').hidden = false; } } catch(e) {} })();
+
+if (!C[S.c]) S.c = 'in';
+fill();
+render();
+setMode(S.mode || 'calc');
+}
+
+</script>
+</body>
+</html>
