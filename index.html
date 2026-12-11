@@ -61,7 +61,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
     <div id="calcInputs">
     <div class="form">
       <label class="pill"><span>Where do you work?</span><select id="country"></select></label>
-      <label class="pill"><span id="amtLbl">Your salary</span><input id="amt" inputmode="text" autocomplete="off" value="18,00,000" placeholder="e.g. 18L or 1.2cr"><small class="hint" id="amtHint"></small></label>
+      <label class="pill"><span id="amtLbl">Your salary</span><input id="amt" inputmode="text" autocomplete="off" value="" placeholder="e.g. 18L or 1.2cr"><small class="hint" id="amtHint"></small></label>
       <label class="pill"><span>Per</span><select id="per"><option value="y">Year</option><option value="m">Month</option></select></label>
       <label class="pill" id="usPill"><span>US state</span><select id="usState"><option value="0">No state income tax (Texas, Florida, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
     </div>
@@ -116,6 +116,8 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .donut svg{width:min(220px,70vw);height:auto}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.res-only[hidden],.empty[hidden]{display:none!important}
+.empty h2{margin-bottom:6px}.empty p{margin:0;color:var(--mute)}
 .tip button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
 .math{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .math summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--brand)}
@@ -182,10 +184,11 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
   </section>
 
   <div id="calcView">
-  <p class="lbl">Show amounts</p>
-  <div class="card" style="padding-block:6px 0"><div class="tabs" id="tabs" role="group" aria-label="Show amounts per"></div></div>
+  <div class="card empty" id="empty"><h2>What's your salary?</h2><p>Type it in the box above, as a full number or short like <strong>18L</strong>, <strong>1.2cr</strong> or <strong>60k</strong>. Or start from a common salary below.</p></div>
+  <p class="lbl res-only">Show amounts</p>
+  <div class="card res-only" style="padding-block:6px 0"><div class="tabs" id="tabs" role="group" aria-label="Show amounts per"></div></div>
 
-  <div class="card">
+  <div class="card res-only">
     <div class="res">
       <div>
         <h2 id="resTitle">Take-home on a ₹18,00,000 salary</h2>
@@ -212,7 +215,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .bstats p{margin:0;color:#c9dbea;font-size:14px}
 .bstats strong{color:#fff}
 </style>
-  <section class="berg">
+  <section class="berg res-only">
     <div class="bergpic"><h2>The Taxberg</h2><svg id="bergSvg" viewBox="0 0 1000 760" role="img" aria-label="Iceberg showing net pay above water and tax, PF and gratuity below"></svg></div>
     <div class="bstats">
       <div><h3 id="bHidT">Never reaches your bank</h3><div class="num" id="bHid"></div><p id="bHidP"></p></div>
@@ -234,7 +237,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 footer{color:var(--mute);font-size:13px;padding:8px 0 40px}
 footer p{margin:0 0 6px}
 </style>
-  <div class="card faq">
+  <div class="card faq res-only">
     <h2>Frequently asked questions</h2>
     <div id="faq"></div>
   </div>
@@ -288,7 +291,7 @@ footer p{margin:0 0 6px}
 {
 const $ = id => document.getElementById(id);
 const L = 1e5;
-const S = {c:'in', amts:{}, amt:1800000, mon:false, ctc:true, regPick:'auto', per:'m', bp:50, pt:2500, pf:'cap', age:0, c80:0, hra:0, d80:0, home:0, nps:0, o:{res:'ep', church:0, kids:0, state:0}};
+const S = {c:'in', amts:{}, amt:0, mon:false, ctc:true, regPick:'auto', per:'m', bp:50, pt:2500, pf:'cap', age:0, c80:0, hra:0, d80:0, home:0, nps:0, o:{res:'ep', church:0, kids:0, state:0}};
 try { const saved = JSON.parse(localStorage.getItem('india-tax-v1') || '{}'); Object.assign(S, saved, {o: Object.assign(S.o, saved.o || {})}); } catch(e) {}
 
 const PER = [['m','Month',12],['y','Year',1]];
@@ -621,7 +624,7 @@ if (!PER.some(p => p[0]===S.per)) S.per = 'm';
 
 function fill(){
   $('country').value = S.c;
-  $('amt').value = fmt(S.amt); $('per').value = S.mon ? 'm' : 'y'; $('usState').value = String(S.o.state || 0);
+  $('amt').value = S.amt ? fmt(S.amt) : ''; $('per').value = S.mon ? 'm' : 'y'; $('usState').value = String(S.o.state || 0);
   $('ctc').value = S.ctc ? '1' : '0'; $('pf').value = S.pf; $('age').value = String(S.age);
   inFields.forEach(f => $(f).value = f==='bp' ? S[f] : Math.round(S[f]).toLocaleString('en-IN'));
   $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_kids').value = String(S.o.kids);
@@ -651,7 +654,11 @@ function render(){
   const r = result();
   const per = PER.find(p=>p[0]===S.per), div = per[2], m = n => money(n/div);
   const sal = money(r.annual);
-  $('title').textContent = `Income tax calculator for a ${sal} salary in ${k.name}`;
+  $('title').textContent = r.annual ? `Income tax calculator for a ${sal} salary in ${k.name}` : `Income tax calculator for ${k.name}`;
+  const has = r.annual > 0;
+  document.querySelectorAll('.res-only').forEach(el => el.hidden = !has);
+  $('empty').hidden = has;
+  if (!has){ $('amtHint').textContent = S.c === 'in' ? 'Type an amount, like 18L or 1.2cr' : 'Type an amount, like 60k'; $('foot').textContent = ''; S.amts[S.c] = 0; save(); return; }
   $('sub').textContent = `Find out how much of your salary you take home, ${k.year}`;
   const isIn = S.c === 'in';
   $('resTitle').textContent = `Take-home on a ${sal} ${isIn && S.ctc ? 'CTC' : 'salary'}`;
@@ -711,12 +718,12 @@ function render(){
 }
 
 $('amt').addEventListener('input', e => { S.amt = num(e.target.value); render(); });
-$('amt').addEventListener('blur', e => { e.target.value = fmt(S.amt); });
+$('amt').addEventListener('blur', e => { e.target.value = S.amt ? fmt(S.amt) : ''; });
 inFields.forEach(f => {
   $(f).addEventListener('input', e => { S[f] = num(e.target.value); render(); });
   if (f!=='bp') $(f).addEventListener('blur', e => { e.target.value = Math.round(S[f]).toLocaleString('en-IN'); });
 });
-$('country').addEventListener('change', e => { S.amts[S.c] = S.amt; S.c = e.target.value; S.per = S.c === 'in' ? 'm' : 'y'; S.amt = S.amts[S.c] || C[S.c].def; if (S.mon && !S.amts[S.c]) S.amt = Math.round(S.amt/12); fill(); render(); });
+$('country').addEventListener('change', e => { S.amts[S.c] = S.amt; S.c = e.target.value; S.per = S.c === 'in' ? 'm' : 'y'; S.amt = S.amts[S.c] || 0; fill(); render(); });
 $('per').addEventListener('change', e => { const mo = e.target.value==='m'; if (mo!==S.mon){ S.amt = mo ? Math.round(S.amt/12) : S.amt*12; S.mon = mo; S.amts = {}; fill(); render(); } });
 $('usState').addEventListener('change', e => { S.o.state = +e.target.value; render(); });
 $('tip').addEventListener('click', e => { const bt = e.target.closest('[data-reg]'); if (bt){ S.regPick = bt.dataset.reg; render(); } });
