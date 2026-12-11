@@ -875,6 +875,12 @@ function setMode(mo){
   $('mCalc').setAttribute('aria-pressed', mo !== 'cmp'); $('mCmp').setAttribute('aria-pressed', mo === 'cmp');
   $('calcInputs').hidden = mo === 'cmp'; $('calcView').hidden = mo === 'cmp'; $('cmpView').hidden = mo !== 'cmp';
   if (mo === 'cmp'){
+    // Carry the salary from the first tab into "Where you live now"
+    const yearly = S.mon ? S.amt*12 : S.amt, fr = S.cmp.from;
+    if (yearly > 0 && (fr.c !== S.c || fr.amt !== yearly)){
+      if (fr.c !== S.c){ fr.c = S.c; fr.city = Object.keys(CITY[S.c])[0]; fr.costs = null; fr.state = undefined; }
+      fr.amt = yearly;
+    }
     $('title').textContent = 'Compare a move';
     $('sub').textContent = 'See how much more, or less, you would save each month in another city';
     renderCmp();
