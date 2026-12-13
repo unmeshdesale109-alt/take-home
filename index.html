@@ -152,8 +152,6 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .mode{display:inline-flex;background:var(--field);border-radius:12px;padding:4px;margin:0 0 18px;gap:4px;flex-wrap:wrap}
 .mode button{border:0;background:none;border-radius:9px;min-height:40px;padding:0 16px;font-weight:700;cursor:pointer;color:var(--mute)}
 .mode button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.swaprow{display:flex;justify-content:flex-end;margin:-6px 0 10px}
-.swaprow button{border:0;background:var(--card);border-radius:999px;min-height:40px;padding:0 16px;font-weight:700;color:var(--brand);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .resetbtn{grid-column:1/-1;border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer;min-height:36px;text-align:left;padding:0;font-size:14px}
 .ch span{font-size:14px;color:var(--mute)}
 .side .pill[hidden]{display:none}
@@ -190,7 +188,6 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 @media(max-width:600px){.ctab{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:500;font-size:13px}}
 </style>
   <section id="cmpView" hidden>
-    <div class="swaprow"><button type="button" id="swap">⇄ Swap the two cities</button></div>
     <div class="sides" id="sides"></div>
     <div class="card">
       <div class="verdict">
@@ -913,7 +910,6 @@ $('sides').addEventListener('click', e => {
   if (e.target.closest('[data-edit]')){ OPEN[key] = !OPEN[key]; renderCmp(); }
 });
 $('cmpCur').addEventListener('change', e => { S.cmp.cur = e.target.value; renderCmp(); });
-$('swap').addEventListener('click', () => { const t = S.cmp.from; S.cmp.from = S.cmp.to; S.cmp.to = t; const o = OPEN.from; OPEN.from = OPEN.to; OPEN.to = o; renderCmp(); });
 // While typing, refresh results only, so the box being typed in keeps its text
 function updateCmp(){
   const keepFocus = document.activeElement, val = keepFocus && keepFocus.value, pos = keepFocus && keepFocus.selectionStart;
