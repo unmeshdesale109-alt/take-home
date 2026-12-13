@@ -161,6 +161,20 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .side .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .side .full{margin-bottom:16px}
 .costs[hidden]{display:none}
+.sidehead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.sidehead h2{margin:0}
+.upbtn{border:1px dashed var(--brand);background:none;color:var(--brand);border-radius:10px;min-height:36px;padding:0 12px;font-weight:700;font-size:13px;cursor:pointer;flex:none}
+.upbtn[hidden]{display:none}
+.upstat{margin:-4px 0 12px;font-size:13px;background:var(--field);border-radius:10px;padding:8px 12px}
+.upstat.bad{background:#fde8e6;color:#8a1c12}
+.upstat[hidden]{display:none}
+.sopt{display:flex;flex-wrap:wrap;margin:0 0 10px;padding:8px 8px 10px 12px;row-gap:6px}
+.sopt .optchips{flex-basis:100%;order:3}
+.sopt .morebtn{margin-left:auto}
+.sopt .optchips span{font-size:12px;padding:4px 10px}
+.spanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.spanel[hidden]{display:none}
+.spanel .gnote{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}
 .costs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .costs .pill:nth-child(5){grid-column:1/-1}
 .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
@@ -797,26 +811,79 @@ const conv = (v, a, b) => v / FX[a] * FX[b];
 if (!S.cmp) S.cmp = {cur:'INR', from:{c:'in', city:'Bengaluru', amt:1800000, costs:null}, to:{c:'ae', city:'Dubai', amt:300000, costs:null}};
 
 const CITY_STATE = {'New York':9, 'San Francisco':6, 'Seattle':0, 'Austin':0};
-const OPEN = {from:false, to:false};
+const OPEN = {from:false, to:false}, SET = {from:false, to:false};
 
-// Compare uses the new regime for India and the chosen state for the US
+// Settings a card can change, per country: [key, label, [[value, text]...]]
+const OPTDEF = {
+  sg:[['res', 'Residency', [['ep','Foreigner (Employment Pass)'], ['cpf','Citizen or PR (pays CPF)']]]],
+  ie:[['ie', 'Status', [['s','Single'], ['m','Married, one income']]]],
+  nl:[['ruling', '30% expat ruling', [[1,'Yes, I qualify'], [0,'No']]]],
+  de:[['church', 'Church tax', [[0,'No'], [1,'Yes (9%)']]], ['kids', 'Children', [[0,'None'], [1,'Yes']]]],
+  gb:[['pen', 'Workplace pension', [[0,'None'], [3,'3%'], [5,'5% (typical)'], [8,'8%'], [10,'10%']]]],
+  us:[['state', 'State and city tax', [[0,'None (Texas, Washington)'], [4,'Lower-tax state (about 4%)'], [6,'California (about 6%)'], [9,'New York City (about 9%)']]], ['k401', '401(k)', [[0,'None'], [3,'3%'], [6,'6% (common)'], [10,'10%'], [15,'15%']]]]
+};
+const INDEF = [['ctc', 'Salary is', [[1,'CTC'], [0,'Gross salary']]], ['pf', 'EPF', [['cap','₹1,800 a month'], ['full','12% of basic'], ['none','None']]]];
+
+// Defaults: where you live now copies the first tab; where you might move gets typical mover settings
+function defOpts(c, key, city){
+  const o = {res:'ep', ie:'s', ruling:0, church:0, kids:0, pen:0, k401:0, state:CITY_STATE[city] ?? 0};
+  if (key === 'from' && c === S.c) Object.assign(o, S.o, {state:S.o.state ?? o.state});
+  if (key === 'to'){ if (c === 'nl') o.ruling = 1; if (c === 'gb') o.pen = 5; }
+  return o;
+}
+const defIn = () => ({ctc:S.ctc ? 1 : 0, bp:S.bp, pf:S.pf, pt:S.pt});
+function ensure(key){
+  const sd = S.cmp[key];
+  if (!sd.o) sd.o = defOpts(sd.c, key, sd.city);
+  if (!sd.inS) sd.inS = defIn();
+  return sd;
+}
+
+function chipsFor(c, o, ins, reg){
+  const L1 = {
+    in: () => [`${reg === 'old' ? 'Old' : 'New'} regime`, ins.ctc ? 'Salary is CTC' : 'Gross salary', `Basic ${ins.bp}%`, ins.pf === 'cap' ? 'EPF ₹1,800/month' : ins.pf === 'full' ? 'EPF 12% of basic' : 'No EPF', `Professional tax ₹${Math.round(ins.pt).toLocaleString('en-IN')}`],
+    ae: () => ['No income tax or social security for expats'],
+    sg: () => [o.res === 'cpf' ? 'Citizen or PR, pays CPF' : 'Foreigner on Employment Pass, no CPF', 'Tax resident'],
+    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', 'Employee (PAYE)'],
+    nl: () => [o.ruling ? '30% expat ruling on' : 'No 30% ruling'],
+    de: () => ['Tax class I', o.church ? 'Church tax 9%' : 'No church tax', o.kids ? 'Has children' : 'No children', 'Public health insurance'],
+    gb: () => ['England, Wales, NI rates', o.pen ? `Pension ${o.pen}%` : 'No pension', 'No student loan'],
+    us: () => ['Single filer', ({0:'No state tax', 4:'State tax ~4%', 6:'California ~6%', 9:'New York City ~9%'})[o.state || 0] || `State tax ~${o.state}%`, o.k401 ? `401(k) ${o.k401}%` : 'No 401(k)']
+  };
+  return L1[c]();
+}
+
+// Compare uses the new regime for India and each card's own settings
 function resultFor(sd){
-  const keep = {c:S.c, amt:S.amt, mon:S.mon, regPick:S.regPick, state:S.o.state};
+  const keep = {c:S.c, amt:S.amt, mon:S.mon, regPick:S.regPick, o:S.o, ctc:S.ctc, bp:S.bp, pf:S.pf, pt:S.pt};
+  const o = sd.o || defOpts(sd.c, 'to', sd.city), ins = sd.inS || defIn();
   S.c = sd.c; S.amt = sd.amt; S.mon = false; S.regPick = 'new';
-  if (sd.c === 'us') S.o.state = sd.state ?? CITY_STATE[sd.city] ?? 0;
+  S.o = Object.assign({}, o, {state: sd.c === 'us' ? (o.state ?? CITY_STATE[sd.city] ?? 0) : o.state});
+  S.ctc = !!+ins.ctc; S.bp = ins.bp; S.pf = ins.pf; S.pt = ins.pt;
   const r = result();
-  S.c = keep.c; S.amt = keep.amt; S.mon = keep.mon; S.regPick = keep.regPick; S.o.state = keep.state;
+  Object.assign(S, keep);
   return r;
 }
 
+const selHTML = (attr, key, label, opts) => `<label class="pill"><span>${label}</span><select ${attr}="${key}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+function setPanel(sd){
+  if (sd.c === 'in') return INDEF.map(([k, l, op]) => selHTML('data-in', k, l, op)).join('') +
+    `<label class="pill"><span>Basic, % of CTC</span><input data-in="bp" inputmode="numeric"></label><label class="pill"><span>Professional tax a year</span><input data-in="pt" inputmode="numeric"></label>`;
+  if (sd.c === 'ae') return `<label class="pill"><span>Basic per month</span><input data-br="basic" inputmode="text" placeholder="optional"></label><label class="pill"><span>Housing per month</span><input data-br="housing" inputmode="text" placeholder="optional"></label><label class="pill"><span>Other allowances per month</span><input data-br="other" inputmode="text" placeholder="optional"></label><p class="gnote" data-l="grat"></p>`;
+  return (OPTDEF[sd.c] || []).map(([k, l, op]) => selHTML('data-o', k, l, op)).join('');
+}
+
 function sideHTML(key, title){
-  return `<div class="card side" data-side="${key}"><h2>${title}</h2>
+  return `<div class="card side" data-side="${key}">
+    <div class="sidehead"><h2>${title}</h2><button type="button" class="upbtn" data-up hidden>Fill from ${key === 'from' ? 'payslip' : 'offer letter'}</button><input type="file" accept="image/*,application/pdf" data-file hidden></div>
+    <p class="upstat" data-l="upstat" hidden></p>
     <div class="row2">
       <label class="pill"><span>Country</span><select data-f="c">${Object.entries(C).map(([c,k]) => `<option value="${c}">${k.name}</option>`).join('')}</select></label>
       <label class="pill"><span>City</span><select data-f="city"></select></label>
     </div>
     <label class="pill full"><span data-l="amt">Salary per year</span><input data-f="amt" inputmode="text" autocomplete="off"><small class="hint" data-l="hint"></small></label>
-    <label class="pill full" data-l="statePill"><span>State and city income tax</span><select data-f="state"><option value="0">None (Texas, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
+    <div class="optbar sopt" data-set><span class="optlbl">Settings</span><span class="optchips" data-l="chips"></span><button class="morebtn" type="button" data-setbtn>Change</button></div>
+    <div class="spanel" data-l="panel" hidden></div>
     <div class="ch"><b>Monthly spending</b><span><span data-l="total"></span> <button type="button" data-edit>Edit</button></span></div>
     <div class="costs" hidden>${ITEMS.map(([l], i) => `<label class="pill"><span>${l}</span><input data-f="cost" data-i="${i}" inputmode="numeric"></label>`).join('')}
       <button type="button" class="resetbtn" data-reset>Reset to city average</button></div>
@@ -826,17 +893,26 @@ $('sides').innerHTML = sideHTML('from', 'Where you live now') + sideHTML('to', '
 $('cmpCur').innerHTML = Object.keys(SYM).map(c => `<option>${c}</option>`).join('');
 
 function fillSide(key){
-  const sd = S.cmp[key], el = document.querySelector(`[data-side="${key}"]`), cur = CUR[sd.c], loc = C[sd.c].loc;
+  const sd = ensure(key), el = document.querySelector(`[data-side="${key}"]`), cur = CUR[sd.c], loc = C[sd.c].loc;
   if (!CITY[sd.c][sd.city]) sd.city = Object.keys(CITY[sd.c])[0];
   el.querySelector('[data-f="c"]').value = sd.c;
   el.querySelector('[data-f="city"]').innerHTML = Object.keys(CITY[sd.c]).map(n => `<option>${n}</option>`).join('');
   el.querySelector('[data-f="city"]').value = sd.city;
-  el.querySelector('[data-l="amt"]').textContent = sd.c === 'in' ? 'CTC per year, INR' : `Total yearly package incl. allowances, ${cur}`;
-  el.querySelector('[data-f="amt"]').value = Math.round(sd.amt).toLocaleString(loc);
+  el.querySelector('[data-l="amt"]').textContent = sd.c === 'in' ? (+sd.inS.ctc ? 'CTC per year, INR' : 'Gross salary per year, INR') : `Total yearly package incl. allowances, ${cur}`;
+  el.querySelector('[data-f="amt"]').value = sd.amt ? Math.round(sd.amt).toLocaleString(loc) : '';
   el.querySelector('[data-l="hint"]').textContent = !sd.amt ? 'Type an amount, like 18L or 60k' :
-    sd.c === 'in' ? `${words(sd.amt)} a year · ${words(sd.amt/12)} a month` : `${C[sd.c].sym}${Math.round(sd.amt/12).toLocaleString(loc)} a month`;
-  el.querySelector('[data-l="statePill"]').hidden = sd.c !== 'us';
-  el.querySelector('[data-f="state"]').value = String(sd.state ?? CITY_STATE[sd.city] ?? 0);
+    sd.c === 'in' ? `${words(sd.amt)} a year · ${words(sd.amt/12)} a month` : `${C[sd.c].sym}${Math.round(sd.amt/12).toLocaleString(loc)} a month${sd.br ? ' · from your breakdown' : ''}`;
+  el.querySelector('[data-l="chips"]').innerHTML = chipsFor(sd.c, sd.o, sd.inS, 'new').concat(sd.c === 'ae' && sd.br ? [`Basic AED ${Math.round(sd.br.basic || 0).toLocaleString('en-US')}/month`] : []).map(t => `<span>${esc2(t)}</span>`).join('');
+  el.querySelector('[data-setbtn]').textContent = SET[key] ? 'Done' : (sd.c === 'ae' ? (sd.br ? 'Edit breakdown' : 'Add breakdown') : 'Change');
+  const panel = el.querySelector('[data-l="panel"]');
+  if (panel.dataset.c !== sd.c){ panel.innerHTML = setPanel(sd); panel.dataset.c = sd.c; }
+  panel.hidden = !SET[key];
+  panel.querySelectorAll('[data-o]').forEach(s => s.value = String(sd.o[s.dataset.o] ?? 0));
+  panel.querySelectorAll('select[data-in]').forEach(s => s.value = String(sd.inS[s.dataset.in]));
+  panel.querySelectorAll('input[data-in]').forEach(i => { if (document.activeElement !== i) i.value = i.dataset.in === 'bp' ? sd.inS.bp : Math.round(sd.inS.pt).toLocaleString('en-IN'); });
+  panel.querySelectorAll('[data-br]').forEach(i => { if (document.activeElement !== i) i.value = sd.br && sd.br[i.dataset.br] ? Math.round(sd.br[i.dataset.br]).toLocaleString('en-US') : ''; });
+  const g = panel.querySelector('[data-l="grat"]');
+  if (g) g.textContent = sd.br && sd.br.basic ? `End-of-service gratuity builds at about 21 days of basic pay a year for the first five years, roughly AED ${Math.round(sd.br.basic*12*21/365).toLocaleString('en-US')} a year, paid when you leave. It is not counted in your savings above.` : 'Dubai offers are usually split into basic, housing and other allowances. Enter them to build the total; gratuity is worked out from basic pay.';
   const avg = CITY[sd.c][sd.city], costs = sd.costs || avg;
   el.querySelector('[data-l="total"]').textContent = `${C[sd.c].sym}${Math.round(costs.reduce((x, y) => x + y, 0)).toLocaleString(loc)} · ${sd.costs ? 'your numbers' : 'city average'}`;
   el.querySelector('.costs').hidden = !OPEN[key];
@@ -847,10 +923,11 @@ function fillSide(key){
     inp.parentElement.classList.toggle('edited', !!sd.costs && Math.round(costs[i]) !== Math.round(avg[i]));
   });
   el.querySelector('[data-reset]').style.display = sd.costs ? '' : 'none';
+  el.querySelector('[data-up]').hidden = !sampler;
 }
 
 function sideCalc(key){
-  const sd = S.cmp[key], cur = CUR[sd.c];
+  const sd = ensure(key), cur = CUR[sd.c];
   const r = resultFor(sd);
   const costs = sd.costs || CITY[sd.c][sd.city];
   const spend = costs.reduce((a, b) => a + b, 0);
@@ -885,36 +962,133 @@ function renderCmp(){
     rows.map(([l, x, y, s]) => `<tr><td>${l}</td><td data-l="${nA}">${m(x)}</td><td data-l="${nB}">${m(y)}</td>${cell(y - x, s)}</tr>`).join('') +
     `<tr class="key"><td>${anyRet ? 'Total you save' : 'Left to save'}</td><td data-l="${nA}">${m(a.total)}</td><td data-l="${nB}">${m(b.total)}</td>${cell(b.total - a.total, 1)}</tr></tbody>`;
   const inIndia = a.sd.c === 'in' || b.sd.c === 'in';
-  $('cmpNote').textContent = `Living costs are Numbeo averages for one person, updated early December 2026; rent is the average of a 1-bedroom flat in and outside the centre. Edit any number to match your life. Currencies are converted at Numbeo's December 2026 rates (1 US dollar = ₹${FX.INR.toFixed(2)}, AED ${FX.AED.toFixed(2)}, S$${FX.SGD.toFixed(2)}, €${FX.EUR.toFixed(2)}, £${FX.GBP.toFixed(2)}).${inIndia ? ' India uses the new tax regime and counts employer and employee PF as your savings.' : ''} Gratuity is left out on both sides, since you only get it after years of service.`;
+  $('cmpNote').textContent = `Living costs are Numbeo averages for one person, updated early December 2026; rent is the average of a 1-bedroom flat in and outside the centre. Edit any number to match your life. Currencies are converted at Numbeo's December 2026 rates (1 US dollar = ₹${FX.INR.toFixed(2)}, AED ${FX.AED.toFixed(2)}, S$${FX.SGD.toFixed(2)}, €${FX.EUR.toFixed(2)}, £${FX.GBP.toFixed(2)}).${inIndia ? ' India uses the new tax regime and counts employer and employee PF as your savings.' : ''} Gratuity is left out on both sides, since you only get it after years of service.${sampler ? ' Payslips and offer letters you upload are read by Claude through your own account to fill in the numbers; this page does not keep the file.' : ''}`;
   $('foot').textContent = 'Tax uses the same 2026 rules as the salary calculator for each country.';
   save();
 }
 
+function setCountry(sd, key, c){
+  sd.c = c; sd.city = Object.keys(CITY[c])[0]; sd.amt = C[c].def; sd.costs = null; sd.br = null;
+  sd.o = defOpts(c, key, sd.city); sd.inS = defIn();
+}
 $('sides').addEventListener('change', e => {
-  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = S.cmp[key], f = el.dataset.f;
-  if (f === 'c'){ sd.c = el.value; sd.city = Object.keys(CITY[sd.c])[0]; sd.amt = C[sd.c].def; sd.costs = null; sd.state = undefined; }
-  if (f === 'city'){ sd.city = el.value; sd.costs = null; sd.state = undefined; }
-  if (f === 'state'){ sd.state = +el.value; }
-  if (f === 'c' || f === 'city' || f === 'state') renderCmp();
+  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = ensure(key), f = el.dataset.f;
+  if (f === 'c') setCountry(sd, key, el.value);
+  else if (f === 'city'){ sd.city = el.value; sd.costs = null; if (sd.c === 'us') sd.o.state = CITY_STATE[sd.city] ?? 0; }
+  else if (el.dataset.o){ const v = el.value; sd.o[el.dataset.o] = isNaN(+v) ? v : +v; }
+  else if (el.matches('select[data-in]')){ sd.inS[el.dataset.in] = el.dataset.in === 'ctc' ? +el.value : el.value; }
+  else if (el.dataset.file !== undefined && el.files && el.files[0]){ readDoc(key, el.files[0]); el.value = ''; return; }
+  else return;
+  renderCmp();
 });
 $('sides').addEventListener('input', e => {
-  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = S.cmp[key], f = el.dataset.f;
-  if (f === 'amt'){ sd.amt = num(el.value); updateCmp(); }
-  if (f === 'cost'){ sd.costs = (sd.costs || CITY[sd.c][sd.city]).slice(); sd.costs[+el.dataset.i] = num(el.value); updateCmp(); }
+  const el = e.target, key = el.closest('[data-side]').dataset.side, sd = ensure(key), f = el.dataset.f;
+  if (f === 'amt'){ sd.amt = num(el.value); sd.br = null; updateCmp(); }
+  else if (f === 'cost'){ sd.costs = (sd.costs || CITY[sd.c][sd.city]).slice(); sd.costs[+el.dataset.i] = num(el.value); updateCmp(); }
+  else if (el.matches('input[data-in]')){ sd.inS[el.dataset.in] = num(el.value); updateCmp(); }
+  else if (el.dataset.br){
+    sd.br = Object.assign({basic:0, housing:0, other:0}, sd.br || {}, {[el.dataset.br]: num(el.value)});
+    const t = sd.br.basic + sd.br.housing + sd.br.other;
+    if (t > 0) sd.amt = t*12; else sd.br = null;
+    updateCmp();
+  }
 });
-$('sides').addEventListener('focusout', e => { if (e.target.dataset.f === 'amt' || e.target.dataset.f === 'cost') renderCmp(); });
+$('sides').addEventListener('focusout', e => { if (e.target.dataset.f === 'amt' || e.target.dataset.f === 'cost' || e.target.dataset.br || e.target.matches('input[data-in]')) renderCmp(); });
 $('sides').addEventListener('click', e => {
   const side = e.target.closest('[data-side]'); if (!side) return;
   const key = side.dataset.side;
   if (e.target.closest('[data-reset]')){ S.cmp[key].costs = null; renderCmp(); }
-  if (e.target.closest('[data-edit]')){ OPEN[key] = !OPEN[key]; renderCmp(); }
+  else if (e.target.closest('[data-edit]')){ OPEN[key] = !OPEN[key]; renderCmp(); }
+  else if (e.target.closest('[data-set]')){ SET[key] = !SET[key]; renderCmp(); }
+  else if (e.target.closest('[data-up]')) side.querySelector('[data-file]').click();
 });
 $('cmpCur').addEventListener('change', e => { S.cmp.cur = e.target.value; renderCmp(); });
 // While typing, refresh results only, so the box being typed in keeps its text
 function updateCmp(){
   const keepFocus = document.activeElement, val = keepFocus && keepFocus.value, pos = keepFocus && keepFocus.selectionStart;
   renderCmp();
-  if (keepFocus && keepFocus.dataset && keepFocus.dataset.f){ keepFocus.value = val; keepFocus.focus(); try { keepFocus.setSelectionRange(pos, pos); } catch(e) {} }
+  if (keepFocus && keepFocus.dataset && (keepFocus.dataset.f || keepFocus.dataset.br || keepFocus.dataset.in)){ keepFocus.value = val; keepFocus.focus(); try { keepFocus.setSelectionRange(pos, pos); } catch(e) {} }
+}
+
+// ---------- Fill a card from a payslip or offer letter ----------
+let pdfReady = null;
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function loadPdf(){
+  // Worker code loads first so pdf.js runs it in the page (other-site workers are blocked here)
+  return pdfReady = pdfReady || loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js').then(() => loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'));
+}
+async function pdfText(file){
+  await loadPdf();
+  const doc = await window.pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  let out = '';
+  for (let p = 1; p <= Math.min(doc.numPages, 4); p++){
+    const tc = await (await doc.getPage(p)).getTextContent();
+    out += tc.items.map(i => i.str).join(' ') + '\n';
+  }
+  return out.trim();
+}
+const EXTRACT = `Read this payslip or job offer and return ONLY a JSON object, no other text, with these keys (null when not shown):
+{"document":"payslip"|"offer"|"other","country":one of ${JSON.stringify(Object.keys(C))} (in=India, ae=UAE, sg=Singapore, ie=Ireland, nl=Netherlands, de=Germany, gb=UK, us=USA),"city":string,"currency":ISO code,
+"ctc_yearly":number (India cost to company, yearly),"gross_yearly":number,"gross_monthly":number,"basic_monthly":number,"housing_monthly":number,"other_allowances_monthly":number,
+"employee_pf_monthly":number,"employer_pf_monthly":number,"professional_tax_monthly":number,"pension_percent":number,"is_married":boolean|null,"expat_ruling_30pct":boolean|null}
+Use plain numbers in the document's currency, without commas. For a payslip, monthly figures are the month shown; include fixed pay only, not one-off bonuses or arrears.`;
+
+async function readDoc(key, file){
+  const el = document.querySelector(`[data-side="${key}"]`), st = el.querySelector('[data-l="upstat"]');
+  const say = (t, err) => { st.hidden = false; st.textContent = t; st.classList.toggle('bad', !!err); };
+  if (!sampler) return;
+  if (file.size > 10e6) return say('That file is over 10 MB. Try a photo or a smaller PDF.', 1);
+  say('Reading your document…');
+  try {
+    let input = EXTRACT, opts = {cache:false, modelTier:'default'};
+    if (file.type === 'application/pdf'){
+      const txt = await pdfText(file);
+      if (txt.length < 40) return say('This PDF looks like a scan with no text. Please upload a photo or screenshot of it instead.', 1);
+      input += '\n\nDocument text:\n' + txt.slice(0, 12000);
+    } else {
+      const lim = sampler.limits ? await sampler.limits() : {images:false};
+      if (!lim.images) return say('Photos can\'t be read here. Please upload the PDF instead.', 1);
+      opts.images = [file];
+    }
+    const out = await sampler(input, opts);
+    const m = String(out.text || '').match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('no json');
+    applyDoc(key, JSON.parse(m[0]));
+  } catch (e) {
+    say(e && e.code === 'rate_limited' ? 'Too many requests right now. Please try again in a minute.' : e && e.code === 'not_granted' ? 'Reading documents is not available here.' : 'Couldn\'t read that document. Try a clearer photo or the PDF.', 1);
+  }
+}
+
+function applyDoc(key, d){
+  const sd = ensure(key), n = v => (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0;
+  const el = document.querySelector(`[data-side="${key}"]`), st = el.querySelector('[data-l="upstat"]');
+  const c = C[d.country] ? d.country : sd.c;
+  if (c !== sd.c) setCountry(sd, key, c);
+  if (d.city){ const hit = Object.keys(CITY[c]).find(x => x.toLowerCase() === String(d.city).toLowerCase() || String(d.city).toLowerCase().includes(x.toLowerCase().split(' ')[0])); if (hit) sd.city = hit; }
+  const got = [];
+  if (c === 'in'){
+    const ctc = n(d.ctc_yearly), gross = n(d.gross_yearly) || n(d.gross_monthly)*12;
+    sd.inS.ctc = ctc ? 1 : 0; sd.amt = ctc || gross || sd.amt;
+    got.push(ctc ? `CTC ${words(ctc)}` : gross ? `gross ${words(gross)}` : '');
+    if (n(d.basic_monthly) && sd.amt){ sd.inS.bp = Math.round(n(d.basic_monthly)*12/sd.amt*100); got.push(`basic ${sd.inS.bp}%`); }
+    const pf = n(d.employee_pf_monthly);
+    if (d.employee_pf_monthly === 0) sd.inS.pf = 'none'; else if (pf) sd.inS.pf = Math.abs(pf - 1800) < 50 ? 'cap' : 'full';
+    if (pf) got.push(`EPF ₹${Math.round(pf).toLocaleString('en-IN')}/month`);
+    if (n(d.professional_tax_monthly)) { sd.inS.pt = Math.min(2500, n(d.professional_tax_monthly)*12); got.push('professional tax'); }
+  } else if (c === 'ae'){
+    const b = n(d.basic_monthly), h = n(d.housing_monthly), o = n(d.other_allowances_monthly);
+    if (b + h + o > 0){ sd.br = {basic:b, housing:h, other:o}; sd.amt = (b + h + o)*12; got.push(`basic AED ${Math.round(b).toLocaleString('en-US')}`, `housing AED ${Math.round(h).toLocaleString('en-US')}`, `other AED ${Math.round(o).toLocaleString('en-US')} a month`); }
+    else { sd.amt = n(d.gross_yearly) || n(d.gross_monthly)*12 || sd.amt; got.push(`package ${money(sd.amt, 'ae')} a year`); }
+  } else {
+    const y = n(d.gross_yearly) || n(d.gross_monthly)*12;
+    if (y){ sd.amt = y; got.push(`salary ${money(y, c)} a year`); }
+    if (c === 'gb' && n(d.pension_percent)){ sd.o.pen = [0,3,5,8,10].reduce((a, v) => Math.abs(v - d.pension_percent) < Math.abs(a - d.pension_percent) ? v : a, 0); got.push(`pension ${sd.o.pen}%`); }
+    if (c === 'ie' && d.is_married != null){ sd.o.ie = d.is_married ? 'm' : 's'; got.push(d.is_married ? 'married' : 'single'); }
+    if (c === 'nl' && d.expat_ruling_30pct != null){ sd.o.ruling = d.expat_ruling_30pct ? 1 : 0; got.push(d.expat_ruling_30pct ? '30% ruling' : 'no 30% ruling'); }
+  }
+  renderCmp();
+  st.hidden = false; st.classList.remove('bad');
+  st.textContent = `Filled from your ${d.document === "offer" ? "offer letter" : d.document === "payslip" ? "payslip" : "document"}: ${C[c].name.replace(/ \(.*\)/, "")}, ${sd.city}, ${got.filter(Boolean).join(', ')}. Please check these numbers.`;
 }
 
 function setMode(mo){
@@ -925,8 +1099,9 @@ function setMode(mo){
     // Carry the salary from the first tab into "Where you live now"
     const yearly = S.mon ? S.amt*12 : S.amt, fr = S.cmp.from;
     if (yearly > 0 && (fr.c !== S.c || fr.amt !== yearly)){
-      if (fr.c !== S.c){ fr.c = S.c; fr.city = Object.keys(CITY[S.c])[0]; fr.costs = null; fr.state = undefined; }
+      if (fr.c !== S.c){ fr.c = S.c; fr.city = Object.keys(CITY[S.c])[0]; fr.costs = null; fr.br = null; }
       fr.amt = yearly;
+      fr.o = defOpts(S.c, 'from', fr.city); fr.inS = defIn();
     }
     $('title').textContent = 'Compare a move';
     $('sub').textContent = 'See how much more, or less, you would save each month in another city';
@@ -959,7 +1134,7 @@ const rnd = n => Math.round(n);
 function pageContext(){
   if (S.mode === 'cmp'){
     const a = sideCalc('from'), b = sideCalc('to');
-    const side = x => ({city:x.sd.city, country:C[x.sd.c].name, yearly_salary_local:`${C[x.sd.c].sym}${rnd(x.sd.amt)}`, monthly_in_display_currency:{salary:rnd(x.gross), tax_and_social:rnd(x.tax), take_home:rnd(x.net), rent:rnd(x.costs[0]), groceries:rnd(x.costs[1]), utilities:rnd(x.costs[2]), transport:rnd(x.costs[3]), other:rnd(x.costs[4]), cash_saved:rnd(x.save), pf_or_cpf_saved:rnd(x.ret), total_saved:rnd(x.total)}, costs_are:x.sd.costs ? 'edited by the user' : 'Numbeo city averages, Dec 2026'});
+    const side = x => ({city:x.sd.city, country:C[x.sd.c].name, settings:chipsFor(x.sd.c, x.sd.o, x.sd.inS, 'new'), dubai_breakdown_monthly:x.sd.br || undefined, yearly_salary_local:`${C[x.sd.c].sym}${rnd(x.sd.amt)}`, monthly_in_display_currency:{salary:rnd(x.gross), tax_and_social:rnd(x.tax), take_home:rnd(x.net), rent:rnd(x.costs[0]), groceries:rnd(x.costs[1]), utilities:rnd(x.costs[2]), transport:rnd(x.costs[3]), other:rnd(x.costs[4]), cash_saved:rnd(x.save), pf_or_cpf_saved:rnd(x.ret), total_saved:rnd(x.total)}, costs_are:x.sd.costs ? 'edited by the user' : 'Numbeo city averages, Dec 2026'});
     return {view:'Compare a move', display_currency:S.cmp.cur, from:side(a), to:side(b), notes:'India uses the new regime and counts employer and employee PF as savings. Gratuity left out. FX from Numbeo Dec 2026.'};
   }
   const k = C[S.c], r = result();
@@ -1050,7 +1225,7 @@ $('chatForm').addEventListener('submit', e => { e.preventDefault(); const q = $(
 $('sugg').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt) ask(bt.textContent); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) $('chatX').click(); });
 // The button appears only when this view can reach Claude
-(async () => { try { const sp = window.claude && await window.claude.use('sample'); if (sp){ sampler = sp; $('askBtn').hidden = false; } } catch(e) {} })();
+(async () => { try { const sp = window.claude && await window.claude.use('sample'); if (sp){ sampler = sp; $('askBtn').hidden = false; if (S.mode === 'cmp') renderCmp(); } } catch(e) {} })();
 
 if (!C[S.c]) S.c = 'in';
 fill();
