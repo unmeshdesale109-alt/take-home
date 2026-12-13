@@ -65,14 +65,14 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
       <label class="pill"><span>Per</span><select id="per"><option value="y">Year</option><option value="m">Month</option></select></label>
       <label class="pill" id="usPill"><span>US state</span><select id="usState"><option value="0">No state income tax (Texas, Florida, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
     </div>
-    <button class="morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">More options</button>
+    <div class="optbar"><span class="optlbl">Your settings</span><span class="optchips" id="optChips"></span><button class="morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">Change settings</button></div>
     <div id="more">
       <div class="grp" data-c="in">
       <label class="pill"><span>Salary is</span><select id="ctc"><option value="1">CTC</option><option value="0">Gross salary</option></select></label>
       <label class="pill"><span>Basic, % of salary</span><input id="bp" inputmode="numeric" value="50"></label>
       <label class="pill"><span>EPF</span><select id="pf"><option value="cap">₹1,800 a month</option><option value="full">12% of basic</option><option value="none">None</option></select></label>
       <label class="pill"><span>Professional tax a year</span><input id="pt" inputmode="numeric" value="2,500"></label>
-      <label class="pill"><span>Age</span><select id="age"><option value="0">Below 60</option><option value="60">60 to 79</option><option value="80">80+</option></select></label>
+      <label class="pill"><span>Age (old regime only)</span><select id="age"><option value="0">Below 60</option><option value="60">60 to 79</option><option value="80">80+</option></select></label>
       <p>Old regime deductions, ignored in the new regime</p>
       <label class="pill"><span>80C (EPF added)</span><input id="c80" inputmode="numeric" value="0"></label>
       <label class="pill"><span>HRA exemption</span><input id="hra" inputmode="numeric" value="0"></label>
@@ -81,11 +81,23 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
       <label class="pill"><span>NPS 80CCD(1B)</span><input id="nps" inputmode="numeric" value="0"></label>
       </div>
       <div class="grp" data-c="sg">
-      <label class="pill"><span>You are</span><select id="o_res"><option value="ep">Foreigner (Employment Pass)</option><option value="cpf">Citizen or PR (pays CPF)</option></select></label>
+      <label class="pill"><span>Residency</span><select id="o_res"><option value="ep">Foreigner (Employment Pass)</option><option value="cpf">Citizen or PR (pays CPF)</option></select></label>
       </div>
       <div class="grp" data-c="nl">
       <label class="pill"><span>30% expat ruling</span><select id="o_ruling"><option value="0">No</option><option value="1">Yes, I qualify</option></select></label>
       <p>The ruling makes 30% of your salary tax free for up to five years, if 70% of your salary is at least €48,013 (2026).</p>
+      </div>
+      <div class="grp" data-c="ie">
+      <label class="pill"><span>Status</span><select id="o_ie"><option value="s">Single</option><option value="m">Married, one income</option></select></label>
+      <p>Married with one income gets a €53,000 band at 20% (single: €44,000) and €6,000 of tax credits (single: €4,000).</p>
+      </div>
+      <div class="grp" data-c="gb">
+      <label class="pill"><span>Workplace pension</span><select id="o_pen"><option value="0">None</option><option value="3">3% of salary</option><option value="5">5% of salary (typical)</option><option value="8">8% of salary</option><option value="10">10% of salary</option></select></label>
+      <p>Paid from your salary before income tax (net pay arrangement). Counted as your savings, not as tax.</p>
+      </div>
+      <div class="grp" data-c="us">
+      <label class="pill"><span>401(k) contribution</span><select id="o_k401"><option value="0">None</option><option value="3">3% of salary</option><option value="6">6% of salary (common)</option><option value="10">10% of salary</option><option value="15">15% of salary</option></select></label>
+      <p>Pre-tax for federal and state tax, capped at $24,500 in 2026. Social Security and Medicare still apply. Counted as your savings.</p>
       </div>
       <div class="grp" data-c="de">
       <label class="pill"><span>Church tax</span><select id="o_church"><option value="0">No</option><option value="1">Yes (9%)</option></select></label>
@@ -118,6 +130,11 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .res-only[hidden],.empty[hidden]{display:none!important}
 .empty h2{margin-bottom:6px}.empty p{margin:0;color:var(--mute)}
+.optbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.optlbl{font-size:13px;font-weight:700;color:var(--mute)}
+.optchips{display:contents}
+.optchips span{background:var(--field);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.optbar .morebtn{margin:0;min-height:36px;padding:0 4px}
 .tip button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
 .math{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .math summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--brand)}
@@ -398,13 +415,14 @@ const C = {
   ie: {name:'Ireland', sym:'€', loc:'en-IE', year:'2026', def:60000, step:1000, bonus:1000,
     src:['Revenue: Budget 2026 summary', 'https://www.revenue.ie/en/corporate/press-office/budget-information/index.aspx'],
     pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
-    note:'Single person: 20% up to €44,000 and 40% above, minus €4,000 of personal and employee tax credits, plus USC and PRSI (4.2% rising to 4.35% from October 2026).',
-    calc: a => {
-      const gross = band(a, [[44000,.2],[Infinity,.4]]), it = Math.max(0, gross - 4000);
+    note:'20% up to €44,000 (married, one income: €53,000) and 40% above, minus personal and employee tax credits (€4,000 single, €6,000 married), plus USC and PRSI (4.2% rising to 4.35% from October 2026). Budget 2027 changes apply from January 2027.',
+    calc: (a, o) => {
+      const mar = o.ie === 'm', SRB = mar ? 53000 : 44000, CR = mar ? 6000 : 4000;
+      const gross = band(a, [[SRB,.2],[Infinity,.4]]), it = Math.max(0, gross - CR);
       const UB = [[12012,.005],[28700,.02],[70044,.03],[Infinity,.08]];
       const usc = a <= 13000 ? 0 : band(a, UB);
       const prsi = a/52 > 352 ? a*.042375 : 0;
-      const steps = [['Salary', a], ...lines(a, [[44000,.2],[Infinity,.4]]), ['Less personal and employee tax credits', -Math.min(4000, gross)], ['Income tax', it]];
+      const steps = [['Salary', a], ...lines(a, [[SRB,.2],[Infinity,.4]]), [mar ? 'Less married and employee tax credits' : 'Less personal and employee tax credits', -Math.min(CR, gross)], ['Income tax', it]];
       if (usc) steps.push(...lines(a, UB).map(([l, v]) => ['USC ' + l, v]));
       steps.push(['PRSI: 4.2%, 4.35% from October (blended)', prsi]);
       return {rows:[['Income tax', it], ['USC (Universal Social Charge)', usc], ['PRSI (social insurance)', prsi]],
@@ -455,28 +473,33 @@ const C = {
   gb: {name:'United Kingdom', sym:'£', loc:'en-GB', year:'2026/27', def:60000, step:1000, bonus:1000,
     src:['GOV.UK: Income Tax rates and allowances', 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past'],
     pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
-    note:'England, Wales and Northern Ireland rates. £12,570 personal allowance, reduced above £100,000. National Insurance at 8% and 2%. No pension or student loan deductions.',
-    calc: a => {
-      const pa = Math.max(0, 12570 - Math.max(0, a - 100000)/2), GB = [[37700,.2],[125140,.4],[Infinity,.45]];
-      const it = band(a - pa, GB);
+    note:'England, Wales and Northern Ireland rates. £12,570 personal allowance, reduced above £100,000. National Insurance at 8% and 2%. Workplace pension under Change settings; no student loan.',
+    calc: (a, o) => {
+      const pen = a * (o.pen || 0)/100, adj = a - pen;
+      const pa = Math.max(0, 12570 - Math.max(0, adj - 100000)/2), GB = [[37700,.2],[125140,.4],[Infinity,.45]];
+      const it = band(adj - pa, GB);
       const n1 = .08*Math.max(0, Math.min(a,50270) - 12570), n2 = .02*Math.max(0, a - 50270);
-      const steps = [['Salary', a], ['Personal allowance', -Math.min(pa, a)], ['Taxable income', Math.max(0, a - pa)], ...lines(a - pa, GB), ['Income tax', it], ['National Insurance: 8% between £12,570 and £50,270', n1]];
+      const steps = [['Salary', a]];
+      if (pen) steps.push([`Pension, ${o.pen}% before tax`, -pen]);
+      steps.push(['Personal allowance', -Math.min(pa, adj)], ['Taxable income', Math.max(0, adj - pa)], ...lines(adj - pa, GB), ['Income tax', it], ['National Insurance: 8% between £12,570 and £50,270', n1]);
       if (n2) steps.push(['National Insurance: 2% above £50,270', n2]);
-      return {rows:[['Income tax', it], ['National Insurance', n1 + n2]], er:[['Employer National Insurance', .15*Math.max(0, a - 5000)]], steps};
+      return {rows:[['Income tax', it], ['National Insurance', n1 + n2]], er:[['Employer National Insurance', .15*Math.max(0, a - 5000)]], steps, pens:pen, pensLabel:'Workplace pension'};
     }},
   us: {name:'United States', sym:'$', loc:'en-US', year:'2026', def:120000, step:1000, bonus:1000,
     src:['IRS: 2026 tax inflation adjustments', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
     pre:[50000,75000,100000,120000,150000,200000,250000,300000,500000],
     note:'Single filer with the $16,100 standard deduction. Social Security 6.2% up to $184,500 and Medicare 1.45% (plus 0.9% above $200,000). State tax is a rough effective rate for the state you pick.',
     calc: (a, o) => {
-      const ti = Math.max(0, a - 16100), fed = band(ti, USB);
+      const k4 = Math.min(a * (o.k401 || 0)/100, 24500), ti = Math.max(0, a - k4 - 16100), fed = band(ti, USB);
       const ss = .062*Math.min(a, 184500), med = .0145*a + .009*Math.max(0, a - 200000);
       const st = ti * Math.min(Math.max(o.state || 0, 0), 15)/100;
       const rows = [['Federal income tax', fed], ['Social Security', ss], ['Medicare', med]];
       if (st) rows.push(['State and city income tax', st]);
-      const steps = [['Salary', a], ['Standard deduction', -Math.min(16100, a)], ['Taxable income', ti], ...lines(ti, USB), ['Federal income tax', fed], ['Social Security: 6.2% up to $184,500', ss], ['Medicare: 1.45%, plus 0.9% above $200,000', med]];
+      const steps = [['Salary', a]];
+      if (k4) steps.push([`401(k), ${o.k401}% before tax (max $24,500)`, -k4]);
+      steps.push(['Standard deduction', -Math.min(16100, Math.max(0, a - k4))], ['Taxable income', ti], ...lines(ti, USB), ['Federal income tax', fed], ['Social Security: 6.2% up to $184,500', ss], ['Medicare: 1.45%, plus 0.9% above $200,000', med]);
       if (st) steps.push([`State and city tax: about ${o.state}% of taxable income`, st]);
-      return {rows, er:[['Employer Social Security and Medicare', ss + .0145*a]], steps};
+      return {rows, er:[['Employer Social Security and Medicare', ss + .0145*a]], steps, pens:k4, pensLabel:'401(k) contribution'};
     }}
 };
 
@@ -507,8 +530,8 @@ function result(extra){
   }
   const a = (S.mon ? S.amt*12 : S.amt) + extra;
   const x = k.calc(a, S.o);
-  const tax = sum(x.rows), er = sum(x.er);
-  return {annual:a, rows:x.rows, net:Math.max(0, a - tax), tax, locked:0, ret:x.ret || 0, er, erRows:x.er, tx:tax, base:a, steps:x.steps};
+  const tax = sum(x.rows), er = sum(x.er), pens = x.pens || 0;
+  return {annual:a, rows: pens ? x.rows.concat([[x.pensLabel, pens]]) : x.rows, net:Math.max(0, a - tax - pens), tax, pens, locked:0, ret:(x.ret || 0) + pens, er, erRows:x.er, tx:tax, base:a, steps:x.steps};
 }
 
 const money = (n, c) => { const k = C[c || S.c]; return k.sym + Math.round(n).toLocaleString(k.loc); };
@@ -609,7 +632,7 @@ function drawBerg(g, m){
   const lead = (x1, ly, y) => `<line x1="${x1}" y1="${ly - 12}" x2="${cx(y)}" y2="${y}" stroke="#ffb53d" stroke-width="2" stroke-dasharray="3 4"/><circle cx="${cx(y)}" cy="${y}" r="8" fill="#ffb53d" stroke="#fff" stroke-width="2"/>`;
   const sp = drawBerg.span(split);
   $('blab').innerHTML = `${g.third > 0 && g.tax > 0 ? `<line x1="${sp[0]}" y1="${split}" x2="${sp[1]}" y2="${split}" stroke="#fff" stroke-width="2" stroke-dasharray="6 5" opacity=".8"/>` : ''}
-  ${lead(300, nY, dN)}${lab(290, nY, m(g.net), 'Net pay', 'end', '#0b1b2b')}
+  ${lead(300, nY, dN)}${lab(290, nY, m(g.net), g.netLabel || 'Net pay', 'end', '#0b1b2b')}
   ${g.tax > 0 ? lead(300, tY, dT) + lab(290, tY, m(g.tax), 'Tax you pay', 'end', '#fff') : ''}
   ${g.third > 0 ? lead(700, lY, dL) + lab(710, lY, m(g.third), g.thirdLabel, 'start', '#fff') : ''}`;
 }
@@ -627,7 +650,7 @@ function fill(){
   $('amt').value = S.amt ? fmt(S.amt) : ''; $('per').value = S.mon ? 'm' : 'y'; $('usState').value = String(S.o.state || 0);
   $('ctc').value = S.ctc ? '1' : '0'; $('pf').value = S.pf; $('age').value = String(S.age);
   inFields.forEach(f => $(f).value = f==='bp' ? S[f] : Math.round(S[f]).toLocaleString('en-IN'));
-  $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_kids').value = String(S.o.kids);
+  $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_ie').value = S.o.ie || 's'; $('o_pen').value = String(S.o.pen || 0); $('o_k401').value = String(S.o.k401 || 0); $('o_kids').value = String(S.o.kids);
   $('usPill').style.display = S.c==='us' ? '' : 'none';
   document.querySelectorAll('.grp').forEach(g => g.classList.toggle('on', g.dataset.c === S.c));
   const hasMore = !!document.querySelector(`.grp[data-c="${S.c}"]`);
@@ -648,10 +671,29 @@ function donut(parts){
   $('leg').innerHTML = parts.filter(p=>p[1]>0).map(([n,v,c]) => `<span><i style="background:${c}"></i>${n} ${pct(v/tot)}</span>`).join('');
 }
 
+function chips(r){
+  const o = S.o, sym = C[S.c].sym, isIn = S.c === 'in';
+  const list = {
+    in: () => [`${r.reg === 'new' ? 'New' : 'Old'} regime${S.regPick === 'auto' ? ' (cheapest)' : ''}`, S.ctc ? 'Salary is CTC' : 'Gross salary', `Basic ${S.bp}%`, S.pf === 'cap' ? 'EPF ₹1,800/month' : S.pf === 'full' ? 'EPF 12% of basic' : 'No EPF', `Professional tax ₹${Math.round(S.pt).toLocaleString('en-IN')}`]
+      .concat(r.reg === 'old' ? [S.age >= 80 ? 'Age 80+' : S.age >= 60 ? 'Age 60 to 79' : 'Below 60'] : [])
+      .concat(S.c80 + S.hra + S.d80 + S.home + S.nps > 0 ? [`Old-regime deductions ₹${Math.round(S.c80 + S.hra + S.d80 + S.home + S.nps).toLocaleString('en-IN')}`] : []),
+    ae: () => ['No settings needed: no income tax or social security for expats'],
+    sg: () => [o.res === 'cpf' ? 'Citizen or PR, pays CPF' : 'Foreigner on Employment Pass, no CPF', 'Tax resident'],
+    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', 'Employee (PAYE)'],
+    nl: () => [o.ruling ? '30% expat ruling on' : 'No 30% ruling', 'Below state pension age'],
+    de: () => ['Tax class I', o.church ? 'Church tax 9%' : 'No church tax', o.kids ? 'Has children' : 'No children', 'Public health insurance'],
+    gb: () => ['England, Wales, NI rates', o.pen ? `Pension ${o.pen}%` : 'No pension', 'No student loan'],
+    us: () => ['Single filer', ({0:'No state tax', 4:'State tax ~4%', 6:'California ~6%', 9:'New York City ~9%'})[o.state || 0] || `State tax ~${o.state}%`, o.k401 ? `401(k) ${o.k401}%` : 'No 401(k)']
+  };
+  $('optChips').innerHTML = list[S.c]().map(t => `<span>${esc2(t)}</span>`).join('');
+}
+const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
 function render(){
   const k = C[S.c];
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p===S.per));
   const r = result();
+  chips(r);
   const per = PER.find(p=>p[0]===S.per), div = per[2], m = n => money(n/div);
   const sal = money(r.annual);
   $('title').textContent = r.annual ? `Income tax calculator for a ${sal} salary in ${k.name}` : `Income tax calculator for ${k.name}`;
@@ -691,9 +733,9 @@ function render(){
     $('bSeeP').innerHTML = `Out of every ₹10 in your ${S.ctc ? 'CTC' : 'gross salary'}, <strong>₹${p10(r.net)}</strong> reaches your bank, ₹${p10(r.tax)} goes in tax${r.locked > 0 ? ` and ₹${p10(r.locked)} is locked in PF and gratuity` : ''}.`;
     $('foot').textContent = 'India: FY 2026-27 slabs, unchanged in Budget 2026. New regime: ₹75,000 standard deduction, 87A rebate up to ₹12 lakh taxable with marginal relief. Old regime: ₹50,000 standard deduction, rebate up to ₹5 lakh. Surcharge above ₹50 lakh, 4% cess.';
   } else {
-    donut([['Net pay', r.net, 'var(--brand)'], ['Tax and social security', r.tax, 'var(--tax)']]);
+    donut([['Net pay', r.net, 'var(--brand)'], ['Tax and social security', r.tax, 'var(--tax)'], [S.c === 'us' ? '401(k)' : 'Pension', r.pens || 0, 'var(--pf)']]);
     $('tip').textContent = k.note;
-    drawBerg({total:r.annual + r.er, net:r.net, tax:r.tax, third:r.er, thirdLabel:'Tax the employer pays'}, m);
+    drawBerg({total:r.annual + r.er, net:r.net + (r.pens || 0), netLabel: r.pens ? 'Net pay + pension' : 'Net pay', tax:r.tax, third:r.er, thirdLabel:'Tax the employer pays'}, m);
     const all = r.tax + r.er, cost = r.annual + r.er;
     $('bHidT').textContent = 'Total tax paid';
     $('bHid').textContent = m(all);
@@ -733,8 +775,11 @@ $('age').addEventListener('change', e => { S.age = +e.target.value; render(); })
 $('o_res').addEventListener('change', e => { S.o.res = e.target.value; render(); });
 $('o_church').addEventListener('change', e => { S.o.church = +e.target.value; render(); });
 $('o_ruling').addEventListener('change', e => { S.o.ruling = +e.target.value; render(); });
+$('o_ie').addEventListener('change', e => { S.o.ie = e.target.value; render(); });
+$('o_pen').addEventListener('change', e => { S.o.pen = +e.target.value; render(); });
+$('o_k401').addEventListener('change', e => { S.o.k401 = +e.target.value; render(); });
 $('o_kids').addEventListener('change', e => { S.o.kids = +e.target.value; render(); });
-$('moreBtn').addEventListener('click', e => { const o = $('more').classList.toggle('open'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Fewer options' : 'More options'; });
+$('moreBtn').addEventListener('click', e => { const o = $('more').classList.toggle('open'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Done' : 'Change settings'; });
 $('tabs').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.per = bt.dataset.p; render(); } });
 $('links').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.mon = false; S.amts = {}; S.amt = +bt.dataset.v; fill(); render(); window.scrollTo({top:0, behavior:'smooth'}); } });
 
