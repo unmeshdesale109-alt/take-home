@@ -65,7 +65,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
       <label class="pill"><span>Per</span><select id="per"><option value="y">Year</option><option value="m">Month</option></select></label>
       <label class="pill" id="usPill"><span>US state</span><select id="usState"><option value="0">No state income tax (Texas, Florida, Washington)</option><option value="4">Lower-tax state (about 4%)</option><option value="6">California (about 6%)</option><option value="9">New York City (about 9%)</option></select></label>
     </div>
-    <div class="optbar"><span class="optlbl">Your settings</span><span class="optchips" id="optChips"></span><button class="morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">Change settings</button></div>
+    <div class="optbar"><span class="optlbl">Your settings</span><span class="optchips" id="optChips"></span><button class="morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">Change</button></div>
     <div id="more">
       <div class="grp" data-c="in">
       <label class="pill"><span>Salary is</span><select id="ctc"><option value="1">CTC</option><option value="0">Gross salary</option></select></label>
@@ -130,11 +130,13 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .res-only[hidden],.empty[hidden]{display:none!important}
 .empty h2{margin-bottom:6px}.empty p{margin:0;color:var(--mute)}
-.optbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
-.optlbl{font-size:13px;font-weight:700;color:var(--mute)}
-.optchips{display:contents}
-.optchips span{background:var(--field);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
-.optbar .morebtn{margin:0;min-height:36px;padding:0 4px}
+.optbar{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px 10px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.optbar:hover{border-color:var(--brand)}
+.optlbl{font-size:13px;font-weight:700;color:var(--mute);flex:none}
+.optchips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.optchips span{background:var(--field);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+.optbar .morebtn{margin:0 0 0 auto;min-height:36px;padding:0 14px;flex:none;background:var(--field);border-radius:10px}
+@media(max-width:600px){.optbar{flex-wrap:wrap}.optchips{flex-basis:100%;order:3}}
 .tip button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
 .math{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .math summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--brand)}
@@ -779,7 +781,8 @@ $('o_ie').addEventListener('change', e => { S.o.ie = e.target.value; render(); }
 $('o_pen').addEventListener('change', e => { S.o.pen = +e.target.value; render(); });
 $('o_k401').addEventListener('change', e => { S.o.k401 = +e.target.value; render(); });
 $('o_kids').addEventListener('change', e => { S.o.kids = +e.target.value; render(); });
-$('moreBtn').addEventListener('click', e => { const o = $('more').classList.toggle('open'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Done' : 'Change settings'; });
+document.querySelector('.optbar').addEventListener('click', e => { if (!e.target.closest('#moreBtn')) $('moreBtn').click(); });
+$('moreBtn').addEventListener('click', e => { const o = $('more').classList.toggle('open'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Done' : 'Change'; });
 $('tabs').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.per = bt.dataset.p; render(); } });
 $('links').addEventListener('click', e => { const bt = e.target.closest('button'); if (bt){ S.mon = false; S.amts = {}; S.amt = +bt.dataset.v; fill(); render(); window.scrollTo({top:0, behavior:'smooth'}); } });
 
