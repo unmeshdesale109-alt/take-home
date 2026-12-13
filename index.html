@@ -130,13 +130,15 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .res-only[hidden],.empty[hidden]{display:none!important}
 .empty h2{margin-bottom:6px}.empty p{margin:0;color:var(--mute)}
-.optbar{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px 10px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.optbar{display:inline-flex;max-width:100%;align-items:center;gap:12px;margin-top:12px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
 .optbar:hover{border-color:var(--brand)}
 .optlbl{font-size:13px;font-weight:700;color:var(--mute);flex:none}
-.optchips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.optchips{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto}
 .optchips span{background:var(--field);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
-.optbar .morebtn{margin:0 0 0 auto;min-height:36px;padding:0 14px;flex:none;background:var(--field);border-radius:10px}
-@media(max-width:600px){.optbar{flex-wrap:wrap}.optchips{flex-basis:100%;order:3}}
+.optbar .morebtn{margin:0;min-height:34px;padding:0 12px;flex:none;background:none;color:var(--brand);border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.optbar .morebtn::before{content:'';width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.42l-2.33-2.33a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.42l-2.33-2.33a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E") center/contain no-repeat}
+.optbar:hover .morebtn{background:var(--field)}
+@media(max-width:600px){.optbar{flex-wrap:wrap;display:flex}.optchips{flex-basis:100%;order:3}.optbar .morebtn{margin-left:auto}}
 .tip button{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
 .math{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .math summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--brand)}
@@ -661,6 +663,7 @@ function fill(){
   $('links').innerHTML = C[S.c].pre.map(v => `<button type="button" data-v="${v}">${S.c==='in' ? (v>=1e7 ? '₹1 crore' : '₹' + (v/L) + ' lakh') : short(v)}</button>`).join('');
   $('linksTitle').textContent = `Tax by income in ${C[S.c].name}`;
   $('amtLbl').textContent = `Your salary in ${C[S.c].sym.trim()}`;
+  $('amt').placeholder = S.c === 'in' ? 'e.g. 18L or 1.2cr' : `e.g. ${C[S.c].sym.trim()}${S.c === 'ae' ? ' ' : ''}${C[S.c].def/1000}k`;
 }
 
 function donut(parts){
