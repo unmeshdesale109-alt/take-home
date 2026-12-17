@@ -89,7 +89,9 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
       </div>
       <div class="grp" data-c="ie">
       <label class="pill"><span>Status</span><select id="o_ie"><option value="s">Single</option><option value="m">Married, one income</option></select></label>
-      <p>Married with one income gets a €55,500 band at 20% (single: €46,500) and €6,375 of tax credits (single: €4,250), under Budget 2027.</p>
+      <label class="pill"><span>Renting your home</span><select id="o_rent"><option value="0">No</option><option value="1">Yes, Rent Tax Credit</option></select></label>
+      <label class="pill"><span>Moved by your employer (SARP)</span><select id="o_sarp"><option value="0">No</option><option value="1">Yes</option></select></label>
+      <p>Married with one income gets a €55,500 band and €6,375 of credits (single: €46,500 and €4,250). Renters get a €1,150 Rent Tax Credit in 2027. SARP makes 30% of salary above €125,000 free of income tax if your employer moved you after 6+ months abroad.</p>
       </div>
       <div class="grp" data-c="gb">
       <label class="pill"><span>Workplace pension</span><select id="o_pen"><option value="0">None</option><option value="3">3% of salary</option><option value="5">5% of salary (typical)</option><option value="8">8% of salary</option><option value="10">10% of salary</option></select></label>
@@ -430,14 +432,20 @@ const C = {
   ie: {name:'Ireland', sym:'€', loc:'en-IE', year:'2027', def:60000, step:1000, bonus:1000,
     src:['Chartered Accountants Ireland: Budget 2027 income tax measures', 'https://www.charteredaccountants.ie/knowledge-centre/Tax/News/budget-2027-income-tax-measures'],
     pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
-    note:'Budget 2027 rules: 20% up to €46,500 (married, one income: €55,500) and 40% above, minus personal and employee tax credits (€4,250 single, €6,375 married), plus USC (2% band now up to €30,300) and PRSI (4.35%, rising to 4.5% from October 2027).',
+    note:'Budget 2027 rules, with the Rent Tax Credit (€1,150) and SARP under Change settings: 20% up to €46,500 (married, one income: €55,500) and 40% above, minus personal and employee tax credits (€4,250 single, €6,375 married), plus USC (2% band now up to €30,300) and PRSI (4.35%, rising to 4.5% from October 2027).',
     calc: (a, o) => {
-      const mar = o.ie === 'm', SRB = mar ? 55500 : 46500, CR = mar ? 6375 : 4250;
-      const gross = band(a, [[SRB,.2],[Infinity,.4]]), it = Math.max(0, gross - CR);
+      const mar = o.ie === 'm', SRB = mar ? 55500 : 46500, RC = o.rent ? (mar ? 2300 : 1150) : 0, CR = (mar ? 6375 : 4250) + RC;
+      const sarp = o.sarp && a > 125000 ? .3*(Math.min(a, 1e6) - 125000) : 0, ti = a - sarp;
+      const gross = band(ti, [[SRB,.2],[Infinity,.4]]), it = Math.max(0, gross - CR);
       const UB = [[12012,.005],[30300,.02],[70044,.03],[Infinity,.08]];
       const usc = a <= 13000 ? 0 : band(a, UB);
       const prsi = a/52 > 352 ? a*.043875 : 0;
-      const steps = [['Salary', a], ...lines(a, [[SRB,.2],[Infinity,.4]]), [mar ? 'Less married and employee tax credits' : 'Less personal and employee tax credits', -Math.min(CR, gross)], ['Income tax', it]];
+      const steps = [['Salary', a]];
+      if (sarp) steps.push(['SARP: 30% of salary above €125,000, free of income tax', -sarp]);
+      if (o.sarp && !sarp) steps.push(['SARP not applied: salary is not above €125,000', 0]);
+      steps.push(...lines(ti, [[SRB,.2],[Infinity,.4]]), [mar ? 'Less married and employee tax credits' : 'Less personal and employee tax credits', -Math.min(CR - RC, gross)]);
+      if (RC) steps.push(['Less Rent Tax Credit', -Math.min(RC, Math.max(0, gross - (CR - RC)))]);
+      steps.push(['Income tax', it]);
       if (usc) steps.push(...lines(a, UB).map(([l, v]) => ['USC ' + l, v]));
       steps.push(['PRSI: 4.35%, 4.5% from October 2027 (blended)', prsi]);
       return {rows:[['Income tax', it], ['USC (Universal Social Charge)', usc], ['PRSI (social insurance)', prsi]],
@@ -665,7 +673,7 @@ function fill(){
   $('amt').value = S.amt ? fmt(S.amt) : ''; $('per').value = S.mon ? 'm' : 'y'; $('usState').value = String(S.o.state || 0);
   $('ctc').value = S.ctc ? '1' : '0'; $('pf').value = S.pf; $('age').value = String(S.age);
   inFields.forEach(f => $(f).value = f==='bp' ? S[f] : Math.round(S[f]).toLocaleString('en-IN'));
-  $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_ie').value = S.o.ie || 's'; $('o_pen').value = String(S.o.pen || 0); $('o_k401').value = String(S.o.k401 || 0); $('o_kids').value = String(S.o.kids);
+  $('o_res').value = S.o.res; $('o_church').value = String(S.o.church); $('o_ruling').value = String(S.o.ruling || 0); $('o_ie').value = S.o.ie || 's'; $('o_rent').value = String(S.o.rent || 0); $('o_sarp').value = String(S.o.sarp || 0); $('o_pen').value = String(S.o.pen || 0); $('o_k401').value = String(S.o.k401 || 0); $('o_kids').value = String(S.o.kids);
   $('usPill').style.display = S.c==='us' ? '' : 'none';
   document.querySelectorAll('.grp').forEach(g => g.classList.toggle('on', g.dataset.c === S.c));
   const hasMore = !!document.querySelector(`.grp[data-c="${S.c}"]`);
@@ -695,7 +703,7 @@ function chips(r){
       .concat(S.c80 + S.hra + S.d80 + S.home + S.nps > 0 ? [`Old-regime deductions ₹${Math.round(S.c80 + S.hra + S.d80 + S.home + S.nps).toLocaleString('en-IN')}`] : []),
     ae: () => ['No settings needed: no income tax or social security for expats'],
     sg: () => [o.res === 'cpf' ? 'Citizen or PR, pays CPF' : 'Foreigner on Employment Pass, no CPF', 'Tax resident'],
-    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', 'Employee (PAYE)'],
+    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', o.rent ? 'Renting, Rent Tax Credit' : 'Not renting', o.sarp ? 'SARP on' : 'No SARP'],
     nl: () => [o.ruling ? '30% expat ruling on' : 'No 30% ruling', 'Below state pension age'],
     de: () => ['Tax class I', o.church ? 'Church tax 9%' : 'No church tax', o.kids ? 'Has children' : 'No children', 'Public health insurance'],
     gb: () => ['England, Wales, NI rates', o.pen ? `Pension ${o.pen}%` : 'No pension', 'No student loan'],
@@ -792,6 +800,8 @@ $('o_res').addEventListener('change', e => { S.o.res = e.target.value; render();
 $('o_church').addEventListener('change', e => { S.o.church = +e.target.value; render(); });
 $('o_ruling').addEventListener('change', e => { S.o.ruling = +e.target.value; render(); });
 $('o_ie').addEventListener('change', e => { S.o.ie = e.target.value; render(); });
+$('o_rent').addEventListener('change', e => { S.o.rent = +e.target.value; render(); });
+$('o_sarp').addEventListener('change', e => { S.o.sarp = +e.target.value; render(); });
 $('o_pen').addEventListener('change', e => { S.o.pen = +e.target.value; render(); });
 $('o_k401').addEventListener('change', e => { S.o.k401 = +e.target.value; render(); });
 $('o_kids').addEventListener('change', e => { S.o.kids = +e.target.value; render(); });
@@ -816,7 +826,7 @@ const OPEN = {from:false, to:false}, SET = {from:false, to:false};
 // Settings a card can change, per country: [key, label, [[value, text]...]]
 const OPTDEF = {
   sg:[['res', 'Residency', [['ep','Foreigner (Employment Pass)'], ['cpf','Citizen or PR (pays CPF)']]]],
-  ie:[['ie', 'Status', [['s','Single'], ['m','Married, one income']]]],
+  ie:[['ie', 'Status', [['s','Single'], ['m','Married, one income']]], ['rent', 'Renting your home', [[1,'Yes, Rent Tax Credit'], [0,'No']]], ['sarp', 'Moved by your employer (SARP)', [[1,'Yes'], [0,'No']]]],
   nl:[['ruling', '30% expat ruling', [[1,'Yes, I qualify'], [0,'No']]]],
   de:[['church', 'Church tax', [[0,'No'], [1,'Yes (9%)']]], ['kids', 'Children', [[0,'None'], [1,'Yes']]]],
   gb:[['pen', 'Workplace pension', [[0,'None'], [3,'3%'], [5,'5% (typical)'], [8,'8%'], [10,'10%']]]],
@@ -828,7 +838,7 @@ const INDEF = [['ctc', 'Salary is', [[1,'CTC'], [0,'Gross salary']]], ['pf', 'EP
 function defOpts(c, key, city){
   const o = {res:'ep', ie:'s', ruling:0, church:0, kids:0, pen:0, k401:0, state:CITY_STATE[city] ?? 0};
   if (key === 'from' && c === S.c) Object.assign(o, S.o, {state:S.o.state ?? o.state});
-  if (key === 'to'){ if (c === 'nl') o.ruling = 1; if (c === 'gb') o.pen = 5; }
+  if (key === 'to'){ if (c === 'nl') o.ruling = 1; if (c === 'gb') o.pen = 5; if (c === 'ie'){ o.rent = 1; o.sarp = 1; } }
   return o;
 }
 const defIn = () => ({ctc:S.ctc ? 1 : 0, bp:S.bp, pf:S.pf, pt:S.pt});
@@ -844,7 +854,7 @@ function chipsFor(c, o, ins, reg){
     in: () => [`${reg === 'old' ? 'Old' : 'New'} regime`, ins.ctc ? 'Salary is CTC' : 'Gross salary', `Basic ${ins.bp}%`, ins.pf === 'cap' ? 'EPF ₹1,800/month' : ins.pf === 'full' ? 'EPF 12% of basic' : 'No EPF', `Professional tax ₹${Math.round(ins.pt).toLocaleString('en-IN')}`],
     ae: () => ['No income tax or social security for expats'],
     sg: () => [o.res === 'cpf' ? 'Citizen or PR, pays CPF' : 'Foreigner on Employment Pass, no CPF', 'Tax resident'],
-    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', 'Employee (PAYE)'],
+    ie: () => [o.ie === 'm' ? 'Married, one income' : 'Single', o.rent ? 'Renting, Rent Tax Credit' : 'Not renting', o.sarp ? 'SARP on' : 'No SARP'],
     nl: () => [o.ruling ? '30% expat ruling on' : 'No 30% ruling'],
     de: () => ['Tax class I', o.church ? 'Church tax 9%' : 'No church tax', o.kids ? 'Has children' : 'No children', 'Public health insurance'],
     gb: () => ['England, Wales, NI rates', o.pen ? `Pension ${o.pen}%` : 'No pension', 'No student loan'],
