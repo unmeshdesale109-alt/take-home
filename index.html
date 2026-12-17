@@ -933,7 +933,7 @@ function sideCalc(key){
   const spend = costs.reduce((a, b) => a + b, 0);
   const to = v => conv(v, cur, S.cmp.cur);
   const save = to(r.net/12 - spend), ret = to(r.ret/12);
-  return {sd, gross:to(r.annual/12), tax:to(r.tax/12), net:to(r.net/12), costs:costs.map(to), spend:to(spend), save, ret, total:save + ret, cur};
+  return {sd, gross:to(r.annual/12), tax:to(r.tax/12), net:to(r.net/12), held:Math.max(0, to((r.annual - r.tax - r.net)/12)), costs:costs.map(to), spend:to(spend), save, ret, total:save + ret, cur};
 }
 
 function renderCmp(){
@@ -953,11 +953,14 @@ function renderCmp(){
   $('sbars').innerHTML = bar(a) + bar(b);
   $('retLeg').hidden = !anyRet;
 
-  const rows = [['Salary', a.gross, b.gross, 1], ['Tax and social security', a.tax, b.tax, -1], ['Take-home pay', a.net, b.net, 1]]
+  const heldLbl = [a, b].some(x => x.sd.c === 'in') ? 'PF and gratuity (inside CTC)' : 'Pension, CPF or 401(k)';
+  const rows = [[a.sd.c === 'in' || b.sd.c === 'in' ? 'Salary (CTC for India)' : 'Salary', a.gross, b.gross, 1], ['Tax and social security', a.tax, b.tax, -1]]
+    .concat(a.held > 1 || b.held > 1 ? [[[a, b].every(x => x.held < 1 || x.sd.c === 'in') ? heldLbl : 'PF, gratuity, pension or CPF', a.held, b.held, 0]] : [])
+    .concat([['Take-home pay', a.net, b.net, 1]])
     .concat(ITEMS.map(([l], i) => [l, a.costs[i], b.costs[i], -1]))
     .concat([['Total spending', a.spend, b.spend, -1]]);
   if (anyRet) rows.push(['Cash left to save', a.save, b.save, 1], ['PF or CPF savings', a.ret, b.ret, 1]);
-  const cell = (dd, s) => `<td data-l="Difference" class="${Math.abs(dd) < 1 ? '' : dd*s > 0 ? 'up' : 'dn'}">${Math.abs(dd) < 1 ? '–' : (dd > 0 ? '+' : '−') + m(Math.abs(dd))}</td>`;
+  const cell = (dd, s) => `<td data-l="Difference" class="${Math.abs(dd) < 1 || !s ? '' : dd*s > 0 ? 'up' : 'dn'}">${Math.abs(dd) < 1 ? '–' : (dd > 0 ? '+' : '−') + m(Math.abs(dd))}</td>`;
   $('ctab').innerHTML = `<thead><tr><th>Per month</th><th>${nA}</th><th>${nB}</th><th>Difference</th></tr></thead><tbody>` +
     rows.map(([l, x, y, s]) => `<tr><td>${l}</td><td data-l="${nA}">${m(x)}</td><td data-l="${nB}">${m(y)}</td>${cell(y - x, s)}</tr>`).join('') +
     `<tr class="key"><td>${anyRet ? 'Total you save' : 'Left to save'}</td><td data-l="${nA}">${m(a.total)}</td><td data-l="${nB}">${m(b.total)}</td>${cell(b.total - a.total, 1)}</tr></tbody>`;
