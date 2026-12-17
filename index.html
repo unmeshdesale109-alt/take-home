@@ -56,7 +56,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
   <div class="wrap">
     <h1 id="title">Income tax calculator for a ₹18,00,000 salary in India</h1>
     <p class="sub" id="sub">Find out how much of your salary you take home</p>
-    <p class="fresh">Tax rules checked December 2026 · Living costs from Numbeo, December 2026</p>
+    <p class="fresh">Tax rules checked December 2026 (Ireland: 2027 Budget) · Living costs from Numbeo, December 2026</p>
     <div class="mode" role="group" aria-label="Mode"><button type="button" id="mCalc" aria-pressed="true">Salary after tax</button><button type="button" id="mCmp" aria-pressed="false">Compare a move</button></div>
     <div id="calcInputs">
     <div class="form">
@@ -89,7 +89,7 @@ header b{width:26px;height:26px;border-radius:8px;background:var(--brand);displa
       </div>
       <div class="grp" data-c="ie">
       <label class="pill"><span>Status</span><select id="o_ie"><option value="s">Single</option><option value="m">Married, one income</option></select></label>
-      <p>Married with one income gets a €53,000 band at 20% (single: €44,000) and €6,000 of tax credits (single: €4,000).</p>
+      <p>Married with one income gets a €55,500 band at 20% (single: €46,500) and €6,375 of tax credits (single: €4,250), under Budget 2027.</p>
       </div>
       <div class="grp" data-c="gb">
       <label class="pill"><span>Workplace pension</span><select id="o_pen"><option value="0">None</option><option value="3">3% of salary</option><option value="5">5% of salary (typical)</option><option value="8">8% of salary</option><option value="10">10% of salary</option></select></label>
@@ -427,21 +427,21 @@ const C = {
       if (cpf) steps.push(['CPF: 20% of pay up to S$96,000', cpf]);
       return {rows, er: ercpf ? [['Employer CPF', ercpf]] : [], ret: cpf + ercpf, steps};
     }},
-  ie: {name:'Ireland', sym:'€', loc:'en-IE', year:'2026', def:60000, step:1000, bonus:1000,
-    src:['Revenue: Budget 2026 summary', 'https://www.revenue.ie/en/corporate/press-office/budget-information/index.aspx'],
+  ie: {name:'Ireland', sym:'€', loc:'en-IE', year:'2027', def:60000, step:1000, bonus:1000,
+    src:['Chartered Accountants Ireland: Budget 2027 income tax measures', 'https://www.charteredaccountants.ie/knowledge-centre/Tax/News/budget-2027-income-tax-measures'],
     pre:[30000,40000,50000,60000,75000,100000,125000,150000,200000],
-    note:'20% up to €44,000 (married, one income: €53,000) and 40% above, minus personal and employee tax credits (€4,000 single, €6,000 married), plus USC and PRSI (4.2% rising to 4.35% from October 2026). Budget 2027 changes apply from January 2027.',
+    note:'Budget 2027 rules: 20% up to €46,500 (married, one income: €55,500) and 40% above, minus personal and employee tax credits (€4,250 single, €6,375 married), plus USC (2% band now up to €30,300) and PRSI (4.35%, rising to 4.5% from October 2027).',
     calc: (a, o) => {
-      const mar = o.ie === 'm', SRB = mar ? 53000 : 44000, CR = mar ? 6000 : 4000;
+      const mar = o.ie === 'm', SRB = mar ? 55500 : 46500, CR = mar ? 6375 : 4250;
       const gross = band(a, [[SRB,.2],[Infinity,.4]]), it = Math.max(0, gross - CR);
-      const UB = [[12012,.005],[28700,.02],[70044,.03],[Infinity,.08]];
+      const UB = [[12012,.005],[30300,.02],[70044,.03],[Infinity,.08]];
       const usc = a <= 13000 ? 0 : band(a, UB);
-      const prsi = a/52 > 352 ? a*.042375 : 0;
+      const prsi = a/52 > 352 ? a*.043875 : 0;
       const steps = [['Salary', a], ...lines(a, [[SRB,.2],[Infinity,.4]]), [mar ? 'Less married and employee tax credits' : 'Less personal and employee tax credits', -Math.min(CR, gross)], ['Income tax', it]];
       if (usc) steps.push(...lines(a, UB).map(([l, v]) => ['USC ' + l, v]));
-      steps.push(['PRSI: 4.2%, 4.35% from October (blended)', prsi]);
+      steps.push(['PRSI: 4.35%, 4.5% from October 2027 (blended)', prsi]);
       return {rows:[['Income tax', it], ['USC (Universal Social Charge)', usc], ['PRSI (social insurance)', prsi]],
-        er:[['Employer PRSI', a*(a/52 <= 527 ? .0904 : .11288)]], steps};
+        er:[['Employer PRSI (estimate)', a*(a/52 <= 600 ? .0919 : .1144)]], steps};
     }},
   de: {name:'Germany', sym:'€', loc:'de-DE', year:'2026', def:70000, step:1000, bonus:1000,
     src:['Income Tax Act § 32a (2026 formula)', 'https://www.gesetze-im-internet.de/estg/__32a.html'],
